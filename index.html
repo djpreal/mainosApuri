@@ -1,1623 +1,1616 @@
 <!DOCTYPE html>
 <html lang="fi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>LIVE VISUALS — GHOST, ZOOM, SCROLL &amp; PALETTES</title>
-  <style>
-    :root {
-      --bg: #05070d;
-      --panel: rgba(8, 12, 22, 0.94);
-      --panel-border: rgba(0, 255, 102, 0.42);
-      --text: #f3f7ff;
-      --accent: #00ff66;
-      --accent-2: #00d8ff;
-      --accent-3: #b8ff2c;
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
-      --safe-left: env(safe-area-inset-left, 0px);
-      --safe-right: env(safe-area-inset-right, 0px);
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      overscroll-behavior: none;
-      background: var(--bg);
-      color: var(--text);
-      font-family: "Courier New", Courier, monospace;
-      touch-action: none;
-    }
-
-    #stage {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100dvh;
-      display: block;
-      background: #05070d;
-      touch-action: none;
-    }
-
-    #hud-pill {
-      position: fixed;
-      top: calc(10px + var(--safe-top));
-      left: calc(10px + var(--safe-left));
-      z-index: 20;
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 700;
-      background: rgba(8, 13, 24, 0.82);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      color: var(--accent);
-      pointer-events: none;
-      max-width: calc(100vw - 24px);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .hud-hidden #bottom-dock,
-    .hud-hidden #control-drawer,
-    .hud-hidden #hud-pill {
-      display: none !important;
-    }
-
-    button, .btn-file {
-      appearance: none;
-      -webkit-appearance: none;
-      border: 2px solid var(--panel-border);
-      background: rgba(8, 15, 28, 0.92);
-      color: var(--text);
-      border-radius: 6px;
-      padding: 7px 9px;
-      min-height: 38px;
-      font-size: 11px;
-      font-weight: 700;
-      font-family: "Courier New", Courier, monospace;
-      letter-spacing: 0.02em;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      touch-action: manipulation;
-      transition: transform 0.06s ease, border-color 0.12s ease, background 0.12s ease;
-    }
-
-    button:active, .btn-file:active {
-      transform: scale(0.95);
-      border-color: var(--accent);
-    }
-
-    button.active {
-      border-color: var(--accent-3);
-      box-shadow: 0 0 0 2px rgba(184, 255, 44, 0.25);
-      color: var(--accent-3);
-      background: rgba(18, 38, 48, 0.98);
-    }
-
-    #control-drawer {
-      position: fixed;
-      left: calc(8px + var(--safe-left));
-      right: calc(8px + var(--safe-right));
-      bottom: calc(102px + var(--safe-bottom));
-      max-width: 520px;
-      margin-left: auto;
-      max-height: calc(100dvh - 140px - var(--safe-top) - var(--safe-bottom));
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior: contain;
-      z-index: 25;
-      background: var(--panel);
-      border: 2px solid var(--panel-border);
-      border-radius: 8px;
-      padding: 12px;
-      display: none;
-      flex-direction: column;
-      gap: 11px;
-      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.92);
-    }
-
-    #control-drawer.open {
-      display: flex;
-    }
-
-    .section-title {
-      font-size: 10.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.07em;
-      color: var(--accent);
-      margin-bottom: 6px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-
-    input[type="range"] {
-      flex: 1;
-      min-width: 80px;
-      height: 28px;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    input[type="file"] {
-      display: none;
-    }
-
-    #bottom-dock {
-      position: fixed;
-      left: calc(8px + var(--safe-left));
-      right: calc(8px + var(--safe-right));
-      bottom: calc(8px + var(--safe-bottom));
-      z-index: 30;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      pointer-events: none;
-    }
-
-    .dock-row {
-      display: flex;
-      justify-content: flex-start;
-      align-items: center;
-      gap: 5px;
-      width: 100%;
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: none;
-      pointer-events: auto;
-      touch-action: pan-x;
-    }
-
-    .dock-row::-webkit-scrollbar {
-      display: none;
-    }
-
-    #bottom-dock button {
-      flex: 0 0 auto;
-      white-space: nowrap;
-      padding: 7px 9px;
-      min-height: 38px;
-      font-size: 10.5px;
-      background: rgba(8, 15, 28, 0.92);
-    }
-
-    #hidden-type-sink {
-      position: fixed;
-      left: 50%;
-      bottom: calc(108px + var(--safe-bottom));
-      transform: translateX(-50%);
-      width: 240px;
-      height: 36px;
-      opacity: 0.01;
-      z-index: 40;
-      font-size: 16px;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InstaMotion Studio Pro — Instagram Videomainosstudio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@700;800;900&family=Orbitron:wght@700;900&family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=Poppins:wght@700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #030712;
+            color: #f3f4f6;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111827;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b5563;
+        }
+        .canvas-shadow {
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.9), 0 0 30px rgba(99, 102, 241, 0.2);
+        }
+        canvas#ad-canvas {
+            display: block;
+            max-width: 100%;
+            max-height: 66vh;
+            width: auto;
+            height: auto;
+            touch-action: none;
+            cursor: grab;
+        }
+        canvas#ad-canvas.dragging {
+            cursor: grabbing;
+        }
+    </style>
 </head>
-<body>
-  <canvas id="stage"></canvas>
-  <video id="cam-video" playsinline autoplay muted style="display:none;"></video>
-  <input
-    id="hidden-type-sink"
-    type="text"
-    inputmode="text"
-    enterkeyhint="done"
-    autocomplete="off"
-    autocorrect="off"
-    autocapitalize="characters"
-    spellcheck="false"
-  />
+<body class="min-h-screen flex flex-col bg-gray-950 text-gray-100 overflow-x-hidden">
 
-  <div id="hud-pill">FX: ON · BW · NUM: 1 · MORPH · CAM: OFF 1.0x · GHOST · TXT: ON</div>
+    <!-- Yläpalkki -->
+    <header class="bg-gray-900/95 backdrop-blur border-b border-gray-800 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-40">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-fuchsia-600 via-indigo-500 to-amber-400 flex items-center justify-center shadow-lg shrink-0">
+                <i class="fa-solid fa-wand-magic-sparkles text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-base sm:text-lg font-black tracking-wide bg-gradient-to-r from-amber-300 via-fuchsia-300 to-indigo-300 bg-clip-text text-transparent">
+                    INSTAMOTION STUDIO PRO
+                </h1>
+                <p class="text-[11px] text-gray-400">Instagram-videomainosstudio • Kuva, video &amp; 3x Pop-up efekteillä</p>
+            </div>
+        </div>
 
-  <aside id="control-drawer">
-    <div>
-      <div class="section-title">
-        <span>Väripaletti (BW / Matrix / Cyber)</span>
-        <span id="drawer-pal">BW</span>
-      </div>
-      <div class="row" id="drawer-pal-list"></div>
-    </div>
+        <!-- Kuvasuhde, Kesto ja Videovienti -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
+            <div class="bg-gray-800 p-1 rounded-xl border border-gray-700 flex items-center space-x-1">
+                <button id="btn-9-16" type="button" onclick="setAspectRatio('9:16')" class="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition cursor-pointer">
+                    <i class="fa-solid fa-mobile-screen mr-1"></i>9:16
+                </button>
+                <button id="btn-1-1" type="button" onclick="setAspectRatio('1:1')" class="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg text-gray-300 hover:bg-gray-700 transition cursor-pointer">
+                    <i class="fa-regular fa-square mr-1"></i>1:1
+                </button>
+                <button id="btn-16-9" type="button" onclick="setAspectRatio('16:9')" class="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg text-gray-300 hover:bg-gray-700 transition cursor-pointer">
+                    <i class="fa-solid fa-tv mr-1"></i>16:9
+                </button>
+            </div>
 
-    <div>
-      <div class="section-title">
-        <span>Efektit Päälle/Pois &amp; Numeronäppäimet (1-0)</span>
-        <span id="drawer-num-fx">1. HORIZON</span>
-      </div>
-      <div class="row" style="margin-bottom:6px;">
-        <button id="btn-fx-toggle" class="active">EFEKTIT ON/OFF</button>
-        <button id="btn-mic">MIC AUDIO</button>
-        <button id="btn-tap">TAP BPM: <span id="bpm-val">120</span></button>
-        <input id="bpm-slider" type="range" min="50" max="220" value="120" />
-      </div>
-      <div class="row" id="drawer-num-fx-list"></div>
-    </div>
+            <div class="bg-gray-800 p-1 rounded-xl border border-gray-700 flex items-center space-x-1">
+                <button id="dur-5" type="button" onclick="setDuration(5)" class="px-2 py-1.5 text-xs font-bold rounded-lg bg-gray-700 text-amber-300 transition cursor-pointer">5s</button>
+                <button id="dur-8" type="button" onclick="setDuration(8)" class="px-2 py-1.5 text-xs font-bold rounded-lg text-gray-300 hover:bg-gray-700 transition cursor-pointer">8s</button>
+                <button id="dur-10" type="button" onclick="setDuration(10)" class="px-2 py-1.5 text-xs font-bold rounded-lg text-gray-300 hover:bg-gray-700 transition cursor-pointer">10s</button>
+            </div>
 
-    <div>
-      <div class="section-title">
-        <span>Musiikkiin Reagoiva Mix: MORPH · LIQUID · WAVE</span>
-        <span id="drawer-mix-fx">MORPH</span>
-      </div>
-      <div class="row" id="drawer-mix-fx-list"></div>
-    </div>
+            <button id="export-btn" type="button" onclick="exportVideo()" class="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white px-4 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-lg shadow-emerald-950/50 transition flex items-center space-x-2 cursor-pointer disabled:opacity-60">
+                <i class="fa-solid fa-file-video"></i>
+                <span>Lataa Videona</span>
+            </button>
+        </div>
+    </header>
 
-    <div>
-      <div class="section-title">
-        <span>Kamera Zoom + Ghost &amp; Ääriviivat</span>
-        <span id="drawer-cam-info">EI AKTIIVINEN · 1.0x</span>
-      </div>
-      <div class="row" style="margin-bottom:6px;">
-        <button id="btn-cam-toggle">KAMERA ON/OFF</button>
-        <button id="btn-cam-front" class="active">ETU / PC</button>
-        <button id="btn-cam-back">TAKA</button>
-        <button id="btn-cam-cycle">VAIHDA LAITE</button>
-        <button id="btn-zoom-dn">ZOOM -</button>
-        <button id="btn-zoom-up">ZOOM +</button>
-        <button id="btn-zoom-reset">1.0x</button>
-      </div>
-      <div class="row" id="drawer-cam-fx-list"></div>
-    </div>
+    <!-- Päätyötila -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0">
 
-    <div>
-      <div class="section-title">
-        <span>Logo / Kuva &amp; 9 Tekstiefektiä</span>
-        <span id="drawer-txt-fx">1. AALTO</span>
-      </div>
-      <div class="row" style="margin-bottom:6px;">
-        <label class="btn-file">
-          LATAA LOGO/KUVA <input id="file-logo" type="file" accept="image/*" />
-        </label>
-        <button id="btn-logo-toggle" class="active">LOGO ON/OFF</button>
-        <button id="btn-logo-dn">L-</button>
-        <button id="btn-logo-up">L+</button>
-        <button id="btn-txt-toggle" class="active">TXT ON/OFF</button>
-        <button id="btn-txt-write">KIRJOITA</button>
-        <button id="btn-font-cycle">FONT: <span id="font-val">MONO</span></button>
-      </div>
-      <div class="row" id="drawer-txt-fx-list"></div>
-    </div>
-  </aside>
+        <!-- VASEN PANEELI: Pohjat, Paletti, Tausta & Pop-up Kuvat -->
+        <aside class="lg:col-span-4 xl:col-span-3 bg-gray-900 border-b lg:border-b-0 lg:border-r border-gray-800 lg:h-[calc(100vh-65px)] lg:overflow-y-auto p-4 space-y-6">
 
-  <div id="bottom-dock">
-    <div class="dock-row">
-      <button id="dock-fx" class="active">FX: ON</button>
-      <button id="dock-pal">VÄRI: BW</button>
-      <button id="dock-numfx">NUM 1: HORIZON</button>
-      <button id="dock-mix">MIX: MORPH</button>
-      <button id="dock-cam">CAM ON/OFF</button>
-      <button id="dock-front" class="active">ETU/PC</button>
-      <button id="dock-back">TAKA</button>
-      <button id="dock-camfx">CAM: GHOST</button>
-    </div>
-    <div class="dock-row">
-      <button id="dock-zoom">ZOOM: 1.0x</button>
-      <button id="dock-logo" class="active">LOGO ON/OFF</button>
-      <button id="dock-load-logo">LATAA KUVA</button>
-      <button id="dock-txt" class="active">TXT ON/OFF</button>
-      <button id="dock-txtfx">TXT: 1. AALTO</button>
-      <button id="dock-write">KIRJOITA</button>
-      <button id="dock-mic">MIC</button>
-      <button id="dock-panel">ASETUKSET</button>
-    </div>
-  </div>
+            <!-- Valmiit pohjamallit -->
+            <section class="space-y-2.5">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center">
+                    <i class="fa-solid fa-landmark mr-2"></i> Valmiit Pohjamallit
+                </h2>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="loadTemplate('political_campaign')" class="p-2.5 bg-gray-800 hover:bg-gray-750 border border-gray-700 hover:border-amber-400 rounded-xl text-left transition cursor-pointer">
+                        <div class="text-xs font-bold text-white">Vaalikampanja</div>
+                        <div class="text-[10px] text-gray-400 mt-0.5">Kulta &amp; Ympyrä</div>
+                    </button>
+                    <button type="button" onclick="loadTemplate('neon_cyber')" class="p-2.5 bg-indigo-950/80 hover:bg-indigo-900/80 border border-fuchsia-500/60 rounded-xl text-left transition cursor-pointer">
+                        <div class="text-xs font-bold text-fuchsia-300">Neon Cyber ✨</div>
+                        <div class="text-[10px] text-fuchsia-200/70 mt-0.5">Neon Glow &amp; Pop-upit</div>
+                    </button>
+                    <button type="button" onclick="loadTemplate('luxury_gold')" class="p-2.5 bg-amber-950/40 hover:bg-amber-900/50 border border-amber-500/60 rounded-xl text-left transition cursor-pointer">
+                        <div class="text-xs font-bold text-amber-300">Luxury Gold ✨</div>
+                        <div class="text-[10px] text-amber-200/70 mt-0.5">Lens Flare &amp; Kulta</div>
+                    </button>
+                    <button type="button" onclick="loadTemplate('flash_sale')" class="p-2.5 bg-gray-800 hover:bg-gray-750 border border-gray-700 hover:border-rose-500 rounded-xl text-left transition cursor-pointer">
+                        <div class="text-xs font-bold text-white">Salama-ale</div>
+                        <div class="text-[10px] text-gray-400 mt-0.5">Punainen &amp; keltainen</div>
+                    </button>
+                    <button type="button" onclick="loadTemplate('product_launch')" class="p-2.5 bg-gray-800 hover:bg-gray-750 border border-gray-700 hover:border-indigo-500 rounded-xl text-left transition cursor-pointer">
+                        <div class="text-xs font-bold text-white">Lanseeraus</div>
+                        <div class="text-[10px] text-gray-400 mt-0.5">Moderni &amp; revontulet</div>
+                    </button>
+                    <button type="button" onclick="loadTemplate('event_promo')" class="p-2.5 bg-gray-800 hover:bg-gray-750 border border-gray-700 hover:border-fuchsia-500 rounded-xl text-left transition cursor-pointer">
+                        <div class="text-xs font-bold text-white">Tapahtuma</div>
+                        <div class="text-[10px] text-gray-400 mt-0.5">Energinen &amp; sivu-ympyrä</div>
+                    </button>
+                </div>
+            </section>
 
-  <script>
-    (() => {
-      const isTouchDevice = "ontouchstart" in window || navigator.maxTouchPoints > 0;
-      const canvas = document.getElementById("stage");
-      const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
-      const videoEl = document.getElementById("cam-video");
-      const hiddenSink = document.getElementById("hidden-type-sink");
+            <!-- Älykäs väripaletti -->
+            <section class="space-y-3 pt-4 border-t border-gray-800">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center">
+                        <i class="fa-solid fa-palette mr-2"></i> Älykäs Väripaletti
+                    </h2>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <input type="color" id="primary-color-input" value="#1e3a8a" onchange="generateSmartPalette(this.value)" class="w-12 h-9 bg-gray-800 border border-gray-700 rounded-lg cursor-pointer shrink-0">
+                    <button type="button" onclick="generateSmartPalette(document.getElementById('primary-color-input').value)" class="flex-1 text-xs bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/50 text-indigo-200 py-2 px-3 rounded-xl font-semibold transition cursor-pointer">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Generoi Paletti
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Tausta 1</label>
+                        <input type="color" id="bg-color-1" value="#0b162c" class="w-full h-8 bg-gray-800 border border-gray-700 rounded-lg cursor-pointer">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Tausta 2</label>
+                        <input type="color" id="bg-color-2" value="#1e3a8a" class="w-full h-8 bg-gray-800 border border-gray-700 rounded-lg cursor-pointer">
+                    </div>
+                </div>
+            </section>
 
-      const fxBuffer = document.createElement("canvas");
-      const fxBufferCtx = fxBuffer.getContext("2d");
+            <!-- Taustamedia & Efektit -->
+            <section class="space-y-3 pt-4 border-t border-gray-800">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center">
+                        <i class="fa-solid fa-photo-film mr-2"></i> Päämedia &amp; Efektit
+                    </h2>
+                    <button type="button" onclick="clearBackgroundMedia()" class="text-[10px] px-2 py-0.5 rounded-lg bg-gray-800 hover:bg-red-900/60 text-gray-300 border border-gray-700 transition cursor-pointer">
+                        <i class="fa-solid fa-trash mr-1"></i>Tyhjennä
+                    </button>
+                </div>
 
-      const camInCanvas = document.createElement("canvas");
-      const camInCtx = camInCanvas.getContext("2d", { willReadFrequently: true });
+                <input type="file" id="bg-media-input" accept="image/*,video/mp4,video/webm" class="w-full text-xs text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 cursor-pointer bg-gray-800 rounded-xl border border-gray-700">
+                <div id="bg-media-status" class="text-[10px] text-amber-300/90">Oletus: Kampanjamuotokuva</div>
 
-      const camFxCanvas = document.createElement("canvas");
-      const camFxCtx = camFxCanvas.getContext("2d");
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Kuvan asettelu</label>
+                        <select id="media-placement" onchange="applyPlacementPreset(this.value)" class="w-full text-xs bg-gray-800 border border-gray-700 rounded-lg p-2 text-white">
+                            <option value="circle_center" selected>Ympyrä (keskellä)</option>
+                            <option value="circle_side">Ympyrä sivuun</option>
+                            <option value="rounded_card">Pyöristetty kortti</option>
+                            <option value="blended_bg">Häivytetty taustaan</option>
+                            <option value="full_bleed">Koko ruutu</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-amber-300 font-bold mb-1">Visual Effect ✨</label>
+                        <select id="bg-effect" class="w-full text-xs bg-gray-800 border border-amber-500/50 rounded-lg p-2 text-white font-semibold">
+                            <option value="none">Ei tehostetta</option>
+                            <option value="spotlight">Valokeila (Spotlight)</option>
+                            <option value="neon_glow">Neon Glow ✨</option>
+                            <option value="lens_flare" selected>Lens Flare (Linssiheijastus) ✨</option>
+                            <option value="aurora">Aurora (Revontulet) ✨</option>
+                            <option value="golden_glow">Golden Glow ✨</option>
+                            <option value="particles">Leijuvat hiukkaset</option>
+                            <option value="grain">Filmirae (Grain)</option>
+                            <option value="vignette">Vinjetti</option>
+                        </select>
+                    </div>
+                </div>
 
-      const ghostTrailCanvas = document.createElement("canvas");
-      const ghostTrailCtx = ghostTrailCanvas.getContext("2d");
+                <!-- Kehyksen asettelu sliderit -->
+                <div class="bg-gray-800/60 p-3 rounded-xl border border-gray-700/70 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-gray-200">Kehyksen sijainti &amp; koko</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-[10px]">
+                        <div>
+                            <label class="text-gray-400 block">Pos X</label>
+                            <input type="range" id="frame-pos-x" min="12" max="88" value="50" class="w-full accent-amber-400">
+                        </div>
+                        <div>
+                            <label class="text-gray-400 block">Pos Y</label>
+                            <input type="range" id="frame-pos-y" min="15" max="85" value="42" class="w-full accent-amber-400">
+                        </div>
+                        <div>
+                            <label class="text-gray-400 block">Koko</label>
+                            <input type="range" id="frame-size" min="20" max="96" value="42" class="w-full accent-amber-400">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <div>
+                            <label class="block text-[10px] text-gray-400 mb-1">Reunus px</label>
+                            <input type="range" id="media-border-width" min="0" max="24" value="8" class="w-full accent-amber-400">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-gray-400 mb-1">Reunuksen väri</label>
+                            <input type="color" id="media-border-color" value="#f59e0b" class="w-full h-7 bg-gray-900 border border-gray-700 rounded cursor-pointer">
+                        </div>
+                    </div>
+                </div>
 
-      // VAIN MUSTAVALKO, MATRIX VIHREÄ JA CYBERPUNK
-      const PALETTES = [
-        {
-          id: "bw",
-          label: "BW",
-          bg: "#050505",
-          accent: "#ffffff",
-          accent2: "#b8b8b8",
-          accent3: "#ffffff",
-          colors: ["#ffffff", "#d0d0d0", "#969696", "#ffffff"],
-          edgeRgb: [255, 255, 255],
-          edgeSecondaryRgb: [190, 190, 190]
-        },
-        {
-          id: "matrix",
-          label: "MATRIX",
-          bg: "#020b05",
-          accent: "#00ff66",
-          accent2: "#00c853",
-          accent3: "#76ff03",
-          colors: ["#00ff66", "#00cc52", "#69f0ae", "#00ff66"],
-          edgeRgb: [0, 255, 102],
-          edgeSecondaryRgb: [105, 240, 174]
-        },
-        {
-          id: "cyber",
-          label: "CYBER",
-          bg: "#070312",
-          accent: "#ff007f",
-          accent2: "#00f0ff",
-          accent3: "#00f0ff",
-          colors: ["#ff007f", "#00f0ff", "#ff007f", "#00f0ff"],
-          edgeRgb: [255, 0, 127],
-          edgeSecondaryRgb: [0, 240, 255]
+                <!-- Inner Pan -->
+                <div class="bg-indigo-950/35 p-3 rounded-xl border border-indigo-700/40 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-indigo-200">
+                            <i class="fa-solid fa-arrows-up-down-left-right mr-1"></i> Kuva kehyksen sisällä
+                        </span>
+                        <button type="button" onclick="centerMediaInsideFrame()" class="text-[10px] px-2 py-0.5 rounded bg-indigo-600/40 hover:bg-indigo-600/60 text-indigo-100 cursor-pointer">
+                            Keskitä
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-[10px]">
+                        <div>
+                            <label class="text-gray-300 block">Pan X</label>
+                            <input type="range" id="media-pan-x" min="-100" max="100" value="0" class="w-full accent-indigo-400">
+                        </div>
+                        <div>
+                            <label class="text-gray-300 block">Pan Y</label>
+                            <input type="range" id="media-pan-y" min="-100" max="100" value="-12" class="w-full accent-indigo-400">
+                        </div>
+                        <div>
+                            <label class="text-gray-300 block">Zoom</label>
+                            <input type="range" id="media-zoom" min="100" max="220" value="108" class="w-full accent-indigo-400">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- UUSI OSIIO: 3 POP-UP KUVAA EFEKTEILLÄ -->
+            <section class="space-y-3 pt-4 border-t border-gray-800">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-fuchsia-400 flex items-center">
+                        <i class="fa-solid fa-layer-group mr-2"></i> 3x Pop-up Kuvat ✨
+                    </h2>
+                    <span class="text-[10px] bg-fuchsia-950 text-fuchsia-300 px-2 py-0.5 rounded-full border border-fuchsia-700/50">Pompahtavat</span>
+                </div>
+
+                <!-- Pop-up 1 -->
+                <div class="bg-gray-800/80 p-3 rounded-xl border border-fuchsia-500/30 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-fuchsia-300">Pop-up Kuva 1</span>
+                        <button type="button" onclick="removePopupImage(1)" class="text-[10px] text-red-400 hover:text-red-300">Poista</button>
+                    </div>
+                    <input type="file" id="pop1-file" accept="image/*" class="w-full text-xs text-gray-400 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:bg-fuchsia-600 file:text-white hover:file:bg-fuchsia-500 cursor-pointer bg-gray-900 rounded-lg border border-gray-700">
+                    
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] text-gray-400 mb-1">Efekti</label>
+                            <select id="pop1-anim" class="w-full text-xs bg-gray-900 border border-gray-700 rounded-lg p-1 text-white">
+                                <option value="pop" selected>Pop Burst 💥</option>
+                                <option value="elastic">Elastic Bounce 🚀</option>
+                                <option value="neon_pop">Neon Pop ✨</option>
+                                <option value="zoom">Zoom Scale</option>
+                                <option value="slideTop">Slide Top</option>
+                                <option value="slideBottom">Slide Bottom</option>
+                                <option value="rotate">Spin In</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-gray-400 mb-1">Aloitusaika (s)</label>
+                            <input type="range" id="pop1-time" min="0" max="4.5" step="0.1" value="0.5" class="w-full accent-fuchsia-400">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-[10px]">
+                        <div>
+                            <label class="text-gray-400 block">X-Sijainti</label>
+                            <input type="range" id="pop1-x" min="10" max="90" value="20" class="w-full accent-fuchsia-400">
+                        </div>
+                        <div>
+                            <label class="text-gray-400 block">Y-Sijainti</label>
+                            <input type="range" id="pop1-y" min="10" max="90" value="25" class="w-full accent-fuchsia-400">
+                        </div>
+                        <div>
+                            <label class="text-gray-400 block">Koko</label>
+                            <input type="range" id="pop1-size" min="50" max="300" value="140" class="w-full accent-fuchsia-400">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pop-up 2 -->
+                <div class="bg-gray-800/80 p-3 rounded-xl border border-indigo-500/30 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-indigo-300">Pop-up Kuva 2</span>
+                        <button type="button" onclick="removePopupImage(2)" class="text-[10px] text-red-400 hover:text-red-300">Poista</button>
+                    </div>
+                    <input type="file" id="pop2-file" accept="image/*" class="w-full text-xs text-gray-400 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 cursor-pointer bg-gray-900 rounded-lg border border-gray-700">
+                    
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] text-gray-400 mb-1">Efekti</label>
+                            <select id="pop2-anim" class="w-full text-xs bg-gray-900 border border-gray-700 rounded-lg p-1 text-white">
+                                <option value="pop">Pop Burst 💥</option>
+                                <option value="elastic" selected>Elastic Bounce 🚀</option>
+                                <option value="neon_pop">Neon Pop ✨</option>
+                                <option value="zoom">Zoom Scale</option>
+                                <option value="slideTop">Slide Top</option>
+                                <option value="slideBottom">Slide Bottom</option>
+                                <option value="rotate">Spin In</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-gray-400 mb-1">Aloitusaika (s)</label>
+                            <input type="range" id="pop2-time" min="0" max="4.5" step="0.1" value="1.0" class="w-full accent-indigo-400">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-[10px]">
+                        <div>
+                            <label class="text-gray-400 block">X-Sijainti</label>
+                            <input type="range" id="pop2-x" min="10" max="90" value="80" class="w-full accent-indigo-400">
+                        </div>
+                        <div>
+                            <label class="text-gray-400 block">Y-Sijainti</label>
+                            <input type="range" id="pop2-y" min="10" max="90" value="28" class="w-full accent-indigo-400">
+                        </div>
+                        <div>
+                            <label class="text-gray-400 block">Koko</label>
+                            <input type="range" id="pop2-size" min="50" max="300" value="130" class="w-full accent-indigo-400">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pop-up 3 -->
+                <div class="bg-gray-800/80 p-3 rounded-xl border border-amber-500/30 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-amber-300">Pop-up Kuva 3</span>
+                        <button type="button" onclick="removePopupImage(3)" class="text-[10px] text-red-400 hover:text-red-300">Poista</button>
+                    </div>
+                    <input type="file" id="pop3-file" accept="image/*" class="w-full text-xs text-gray-400 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:bg-amber-600 file:text-white hover:file:bg-amber-500 cursor-pointer bg-gray-900 rounded-lg border border-gray-700">
+                    
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] text-gray-400 mb-1">Efekti</label>
+                            <select id="pop3-anim" class="w-full text-xs bg-gray-900 border border-gray-700 rounded-lg p-1 text-white">
+                                <option value="pop">Pop Burst 💥</option>
+                                <option value="elastic">Elastic Bounce 🚀</option>
+                                <option value="neon_pop" selected>Neon Pop ✨</option>
+                                <option value="zoom">Zoom Scale</option>
+                                <option value="slideTop">Slide Top</option>
+                                <option value="slideBottom">Slide Bottom</option>
+                                <option value="rotate">Spin In</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-gray-400 mb-1">Aloitusaika (s)</label>
+                            <input type="range" id="pop3-time" min="0" max="4.5" step="0.1" value="1.5" class="w-full accent-amber-400">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-[10px]">
+                        <div>
+                            <label class="text-gray-400 block">X-Sijainti</label>
+                            <input type="range" id="pop3-x" min="10" max="90" value="50" class="w-full accent-amber-400">
+                        </div>
+                        <div>
+                            <label class="text-gray-400 block">Y-Sijainti</label>
+                            <input type="range" id="pop3-y" min="10" max="90" value="55" class="w-full accent-amber-400">
+                        </div>
+                        <div>
+                            <label class="text-gray-400 block">Koko</label>
+                            <input type="range" id="pop3-size" min="50" max="300" value="150" class="w-full accent-amber-400">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- KAKSI LOGOA -->
+            <section class="space-y-3 pt-4 border-t border-gray-800">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center">
+                    <i class="fa-solid fa-stamp mr-2"></i> Logot (2 kpl)
+                </h2>
+
+                <!-- Logo 1 -->
+                <div class="bg-gray-800/60 p-3 rounded-xl border border-gray-700/70 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-indigo-300">Logo 1</span>
+                        <button type="button" onclick="removeLogo(1)" class="text-[10px] text-red-400">Poista</button>
+                    </div>
+                    <input type="file" id="logo1-input" accept="image/*" class="w-full text-xs text-gray-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:bg-gray-700 file:text-white bg-gray-900 rounded-lg border border-gray-700">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] text-gray-400 mb-1">Sisääntulo</label>
+                            <select id="logo1-anim" class="w-full text-xs bg-gray-900 border border-gray-700 rounded-lg p-1 text-white">
+                                <option value="slideTop" selected>slideTop</option>
+                                <option value="fade">fade</option>
+                                <option value="zoom">zoom</option>
+                                <option value="pop">pop</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-gray-400 mb-1">Koko</label>
+                            <input type="range" id="logo1-size" min="50" max="240" value="105" class="w-full accent-indigo-500 mt-1">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Logo 2 -->
+                <div class="bg-gray-800/60 p-3 rounded-xl border border-gray-700/70 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-indigo-300">Logo 2</span>
+                        <button type="button" onclick="removeLogo(2)" class="text-[10px] text-red-400">Poista</button>
+                    </div>
+                    <input type="file" id="logo2-input" accept="image/*" class="w-full text-xs text-gray-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:bg-gray-700 file:text-white bg-gray-900 rounded-lg border border-gray-700">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] text-gray-400 mb-1">Sisääntulo</label>
+                            <select id="logo2-anim" class="w-full text-xs bg-gray-900 border border-gray-700 rounded-lg p-1 text-white">
+                                <option value="slideBottom" selected>slideBottom</option>
+                                <option value="fade">fade</option>
+                                <option value="zoom">zoom</option>
+                                <option value="pop">pop</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-gray-400 mb-1">Koko</label>
+                            <input type="range" id="logo2-size" min="45" max="220" value="95" class="w-full accent-indigo-500 mt-1">
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </aside>
+
+        <!-- KESKIPANEELI: Canvas-esikatselu ja toisto -->
+        <section class="lg:col-span-4 xl:col-span-6 bg-gray-950 p-4 sm:p-6 flex flex-col items-center justify-center min-h-[480px]">
+            <div class="relative flex items-center justify-center w-full flex-1">
+                <canvas id="ad-canvas" class="canvas-shadow rounded-2xl bg-gray-900"></canvas>
+            </div>
+
+            <!-- Toistopalkki -->
+            <div class="mt-5 bg-gray-900 border border-gray-800 px-4 py-3 rounded-2xl flex items-center space-x-3 sm:space-x-4 shadow-xl w-full max-w-md">
+                <button id="play-btn" type="button" onclick="togglePlay()" class="w-10 h-10 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center transition shadow-lg cursor-pointer shrink-0">
+                    <i id="play-icon" class="fa-solid fa-play ml-0.5"></i>
+                </button>
+
+                <div class="flex-1 space-y-1">
+                    <div class="flex justify-between text-[11px] text-gray-400 font-mono">
+                        <span>Aika: <strong id="time-display" class="text-amber-400">0.0s</strong></span>
+                        <span>Kesto: <strong id="duration-label" class="text-gray-300">5.0s</strong></span>
+                    </div>
+                    <input type="range" id="timeline-slider" min="0" max="5" step="0.05" value="0" class="w-full accent-indigo-500 cursor-pointer">
+                </div>
+
+                <button type="button" onclick="restartAnimation()" class="w-9 h-9 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-300 flex items-center justify-center transition cursor-pointer shrink-0" title="Aloita alusta">
+                    <i class="fa-solid fa-rotate-right text-xs"></i>
+                </button>
+            </div>
+
+            <div id="status-msg" class="text-xs text-emerald-400 mt-2.5 min-h-[1rem] font-medium text-center"></div>
+        </section>
+
+        <!-- OIKEA PANEELI: Moniriviset tekstit & Merkki/Muoto -->
+        <aside class="lg:col-span-4 xl:col-span-3 bg-gray-900 border-t lg:border-t-0 lg:border-l border-gray-800 lg:h-[calc(100vh-65px)] lg:overflow-y-auto p-4 space-y-5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center">
+                <i class="fa-solid fa-align-left mr-2"></i> Tekstit &amp; Muoto
+            </h2>
+
+            <!-- 1. Pääotsikko -->
+            <div class="bg-gray-800/60 p-3.5 rounded-xl border border-gray-700/70 space-y-2.5">
+                <span class="text-xs font-bold text-indigo-300 block">1. Pääotsikko (monirivinen)</span>
+                <textarea id="t1-text" rows="2" class="w-full text-xs bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-semibold resize-y">Vahva kunta,
+turvallinen arki</textarea>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Animaatio</label>
+                        <select id="t1-anim" class="w-full text-xs bg-gray-900 border border-gray-700 rounded-lg p-1.5 text-white">
+                            <option value="slideBottom" selected>slideBottom</option>
+                            <option value="slideLeft">slideLeft</option>
+                            <option value="slideRight">slideRight</option>
+                            <option value="slideTop">slideTop</option>
+                            <option value="fade">fade</option>
+                            <option value="zoom">zoom</option>
+                            <option value="pop">pop</option>
+                            <option value="bounce">bounce</option>
+                            <option value="elastic">elastic</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Fontti</label>
+                        <select id="t1-font" class="w-full text-xs bg-gray-900 border border-gray-700 rounded-lg p-1.5 text-white">
+                            <option value="Montserrat" selected>Montserrat</option>
+                            <option value="Orbitron">Orbitron (Futuristic)</option>
+                            <option value="Cinzel">Cinzel (Luxury)</option>
+                            <option value="Poppins">Poppins</option>
+                            <option value="Playfair Display">Playfair Display</option>
+                            <option value="Inter">Inter</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Väri</label>
+                        <input type="color" id="t1-color" value="#ffffff" class="w-full h-7 bg-gray-900 border border-gray-700 rounded cursor-pointer">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Koko</label>
+                        <input type="range" id="t1-size" min="32" max="105" value="60" class="w-full accent-indigo-500 mt-1">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Alaotsikko -->
+            <div class="bg-gray-800/60 p-3.5 rounded-xl border border-gray-700/70 space-y-2.5">
+                <span class="text-xs font-bold text-indigo-300 block">2. Alaotsikko (monirivinen)</span>
+                <textarea id="t2-text" rows="2" class="w-full text-xs bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-medium resize-y">Reilua päätöksentekoa
+ja lähipalveluita kaikille</textarea>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Animaatio</label>
+                        <select id="t2-anim" class="w-full text-xs bg-gray-900 border border-gray-700 rounded-lg p-1.5 text-white">
+                            <option value="slideRight" selected>slideRight</option>
+                            <option value="slideLeft">slideLeft</option>
+                            <option value="fade">fade</option>
+                            <option value="zoom">zoom</option>
+                            <option value="pop">pop</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Fontti</label>
+                        <select id="t2-font" class="w-full text-xs bg-gray-900 border border-gray-700 rounded-lg p-1.5 text-white">
+                            <option value="Inter" selected>Inter</option>
+                            <option value="Montserrat">Montserrat</option>
+                            <option value="Poppins">Poppins</option>
+                            <option value="Playfair Display">Playfair Display</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Väri</label>
+                        <input type="color" id="t2-color" value="#fde68a" class="w-full h-7 bg-gray-900 border border-gray-700 rounded cursor-pointer">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Koko</label>
+                        <input type="range" id="t2-size" min="20" max="68" value="31" class="w-full accent-indigo-500 mt-1">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Kehoteteksti / CTA -->
+            <div class="bg-gray-800/60 p-3.5 rounded-xl border border-gray-700/70 space-y-2.5">
+                <span class="text-xs font-bold text-indigo-300 block">3. Kehoteteksti / CTA (monirivinen)</span>
+                <textarea id="t3-text" rows="2" class="w-full text-xs bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-semibold resize-y">Äänestä muutosta
+Ehdokas #14 • Kuntavaalit</textarea>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Animaatio</label>
+                        <select id="t3-anim" class="w-full text-xs bg-gray-900 border border-gray-700 rounded-lg p-1.5 text-white">
+                            <option value="bounce" selected>bounce</option>
+                            <option value="elastic">elastic</option>
+                            <option value="pop">pop</option>
+                            <option value="zoom">zoom</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Nappiväri</label>
+                        <input type="color" id="t3-btn-color" value="#be123c" class="w-full h-7 bg-gray-900 border border-gray-700 rounded cursor-pointer">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Tekstiväri</label>
+                        <input type="color" id="t3-color" value="#ffffff" class="w-full h-7 bg-gray-900 border border-gray-700 rounded cursor-pointer">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Koko</label>
+                        <input type="range" id="t3-size" min="18" max="48" value="25" class="w-full accent-indigo-500 mt-1">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Ehdokasmerkki / Muoto -->
+            <div class="bg-gray-800/60 p-3.5 rounded-xl border border-gray-700/70 space-y-2.5">
+                <span class="text-xs font-bold text-indigo-300 block">4. Ehdokasmerkki / Muoto</span>
+                <textarea id="shape-text" rows="1" class="w-full text-xs bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-semibold resize-y">EHDOKAS #14</textarea>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Muoto</label>
+                        <select id="shape-type" class="w-full text-xs bg-gray-900 border border-gray-700 rounded-lg p-1.5 text-white">
+                            <option value="none">Ei muotoa</option>
+                            <option value="pill" selected>Merkki (Pill)</option>
+                            <option value="banner">Banneri</option>
+                            <option value="badge">Badge</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Animaatio</label>
+                        <select id="shape-anim" class="w-full text-xs bg-gray-900 border border-gray-700 rounded-lg p-1.5 text-white">
+                            <option value="pop" selected>pop</option>
+                            <option value="elastic">elastic</option>
+                            <option value="bounce">bounce</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] text-gray-400 mb-1">Muodon väri</label>
+                    <input type="color" id="shape-color" value="#f59e0b" class="w-full h-7 bg-gray-900 border border-gray-700 rounded cursor-pointer">
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        // --- Perusmuuttujat ja tila ---
+        let videoDuration = 5.0;
+        const canvas = document.getElementById('ad-canvas');
+        const ctx = canvas.getContext('2d');
+        const playBtn = document.getElementById('play-btn');
+        const playIcon = document.getElementById('play-icon');
+        const timelineSlider = document.getElementById('timeline-slider');
+        const timeDisplay = document.getElementById('time-display');
+        const durationLabel = document.getElementById('duration-label');
+        const statusMsg = document.getElementById('status-msg');
+
+        let currentAspect = '9:16';
+        let currentTime = 0;
+        let isPlaying = false;
+        let isExporting = false;
+        let animationFrameId = null;
+        let lastTimestamp = 0;
+        let dragState = null;
+
+        // Taustamedia ja logot
+        let bgImage = null;
+        let bgVideo = null;
+        let logo1Img = createDefaultCampaignLogo(1);
+        let logo2Img = createDefaultCampaignLogo(2);
+
+        // 3x Pop-up Kuvat
+        let popupImages = [null, null, null];
+        let defaultPopupsCreated = false;
+
+        // Resoluutiot
+        const canvasSizes = {
+            '9:16': { width: 1080, height: 1920 },
+            '1:1': { width: 1080, height: 1080 },
+            '16:9': { width: 1920, height: 1080 }
+        };
+
+        // --- Esiasetetut Pohjamallit ---
+        const templates = {
+            political_campaign: {
+                primary: '#1e3a8a',
+                bg1: '#0b162c',
+                bg2: '#1e3a8a',
+                bgEffect: 'lens_flare',
+                placement: 'circle_center',
+                frameX: 50, frameY: 42, frameSize: 42,
+                panX: 0, panY: -12, zoom: 108,
+                borderWidth: 8, borderColor: '#f59e0b',
+                t1: 'Vahva kunta,\nturvallinen arki', t1Font: 'Montserrat', t1Color: '#ffffff', t1Size: 60, t1Anim: 'slideBottom',
+                t2: 'Reilua päätöksentekoa\nja lähipalveluita kaikille', t2Font: 'Inter', t2Color: '#fde68a', t2Size: 31, t2Anim: 'slideRight',
+                t3: 'Äänestä muutosta\nEhdokas #14 • Kuntavaalit', t3Color: '#ffffff', t3BtnColor: '#be123c', t3Size: 25, t3Anim: 'bounce',
+                shapeType: 'pill', shapeText: 'EHDOKAS #14', shapeColor: '#f59e0b', shapeAnim: 'pop'
+            },
+            neon_cyber: {
+                primary: '#d946ef',
+                bg1: '#090514',
+                bg2: '#2e1065',
+                bgEffect: 'neon_glow',
+                placement: 'circle_center',
+                frameX: 50, frameY: 40, frameSize: 44,
+                panX: 0, panY: 0, zoom: 110,
+                borderWidth: 10, borderColor: '#f0abfc',
+                t1: 'NEON NIGHTS\nFESTIVAL 2026', t1Font: 'Orbitron', t1Color: '#38bdf8', t1Size: 64, t1Anim: 'elastic',
+                t2: 'KOKEA CYBERPUNK-TUNNELMA\nSUORANA HELSINGISSÄ', t2Font: 'Montserrat', t2Color: '#f472b6', t2Size: 28, t2Anim: 'fade',
+                t3: 'VARAA LIPUT NYT\nEarly Bird -30%', t3Color: '#ffffff', t3BtnColor: '#c026d3', t3Size: 26, t3Anim: 'pop',
+                shapeType: 'badge', shapeText: 'VIP PASS', shapeColor: '#38bdf8', shapeAnim: 'pop'
+            },
+            luxury_gold: {
+                primary: '#eab308',
+                bg1: '#0c0a09',
+                bg2: '#292524',
+                bgEffect: 'golden_glow',
+                placement: 'rounded_card',
+                frameX: 50, frameY: 42, frameSize: 52,
+                panX: 0, panY: 0, zoom: 105,
+                borderWidth: 6, borderColor: '#fef08a',
+                t1: 'EXCLUSIVE\nCOLLECTION', t1Font: 'Cinzel', t1Color: '#fef08a', t1Size: 62, t1Anim: 'fade',
+                t2: 'Ajatonta tyylikkyyttä\nja ensiluokkaista laatua', t2Font: 'Playfair Display', t2Color: '#e7e5e4', t2Size: 30, t2Anim: 'slideBottom',
+                t3: 'TUTUSTU KOKOELMAAN\nIlmainen toimitus', t3Color: '#0c0a09', t3BtnColor: '#eab308', t3Size: 24, t3Anim: 'slideBottom',
+                shapeType: 'pill', shapeText: 'LIMITED EDITION', shapeColor: '#eab308', shapeAnim: 'pop'
+            },
+            flash_sale: {
+                primary: '#dc2626',
+                bg1: '#450a0a',
+                bg2: '#991b1b',
+                bgEffect: 'particles',
+                placement: 'rounded_card',
+                frameX: 50, frameY: 42, frameSize: 56,
+                panX: 0, panY: 0, zoom: 100,
+                borderWidth: 6, borderColor: '#facc15',
+                t1: 'SALAMA-ALENNUS\nJOPA -50%', t1Font: 'Montserrat', t1Color: '#ffffff', t1Size: 68, t1Anim: 'elastic',
+                t2: 'Voimassa vain viikonlopun\nvalikoiduissa tuotteissa', t2Font: 'Inter', t2Color: '#fef08a', t2Size: 30, t2Anim: 'slideLeft',
+                t3: 'TILAA HETI\nIlmainen toimitus', t3Color: '#111827', t3BtnColor: '#facc15', t3Size: 26, t3Anim: 'bounce',
+                shapeType: 'badge', shapeText: '-50%', shapeColor: '#facc15', shapeAnim: 'zoom'
+            },
+            product_launch: {
+                primary: '#4f46e5',
+                bg1: '#090d16',
+                bg2: '#1e1b4b',
+                bgEffect: 'aurora',
+                placement: 'circle_center',
+                frameX: 50, frameY: 42, frameSize: 46,
+                panX: 0, panY: -8, zoom: 105,
+                borderWidth: 6, borderColor: '#818cf8',
+                t1: 'UUSI SUKUPOLVI\nON TÄÄLLÄ', t1Font: 'Poppins', t1Color: '#ffffff', t1Size: 62, t1Anim: 'zoom',
+                t2: 'Suunniteltu sujuvaan\narjen ja työn rytmiin', t2Font: 'Inter', t2Color: '#c7d2fe', t2Size: 30, t2Anim: 'fade',
+                t3: 'TUTUSTU UUTUUTEEN\nEnnakkotilaus auki', t3Color: '#ffffff', t3BtnColor: '#4f46e5', t3Size: 24, t3Anim: 'slideBottom',
+                shapeType: 'pill', shapeText: 'UUTUUS 2026', shapeColor: '#6366f1', shapeAnim: 'slideTop'
+            },
+            event_promo: {
+                primary: '#c026d3',
+                bg1: '#2e073f',
+                bg2: '#701a75',
+                bgEffect: 'spotlight',
+                placement: 'circle_side',
+                frameX: 74, frameY: 36, frameSize: 38,
+                panX: 0, panY: -10, zoom: 105,
+                borderWidth: 7, borderColor: '#f472b6',
+                t1: 'KESÄN SUURIN\nTAPAHTUMA', t1Font: 'Montserrat', t1Color: '#ffffff', t1Size: 62, t1Anim: 'bounce',
+                t2: 'Live-musiikkia, ruokaa\nja elämyksiä koko perheelle', t2Font: 'Inter', t2Color: '#fbcfe8', t2Size: 30, t2Anim: 'slideRight',
+                t3: 'HANKI LIPUT NYT\nRajoitettu erä', t3Color: '#1f1235', t3BtnColor: '#f472b6', t3Size: 25, t3Anim: 'pop',
+                shapeType: 'banner', shapeText: 'AVOINNA KAIKILLE', shapeColor: '#e879f9', shapeAnim: 'slideTop'
+            }
+        };
+
+        // --- SVG Oletuskuvat (Muotokuva, Pop-upit, Logot) ---
+        function createDefaultPortraitDataUrl() {
+            const svg = `
+                <svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 900 900">
+                    <defs>
+                        <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#1e3a8a"/>
+                            <stop offset="55%" stop-color="#1d4ed8"/>
+                            <stop offset="100%" stop-color="#0f172a"/>
+                        </linearGradient>
+                        <linearGradient id="suit" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#0f172a"/>
+                            <stop offset="100%" stop-color="#1e293b"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="900" height="900" fill="url(#sky)"/>
+                    <circle cx="450" cy="360" r="240" fill="#fbbf24" opacity="0.16"/>
+                    <circle cx="450" cy="330" r="128" fill="#fed7aa"/>
+                    <path d="M322 315 C322 215, 578 215, 578 315 C565 265, 335 265, 322 315 Z" fill="#1e293b"/>
+                    <circle cx="408" cy="332" r="10" fill="#1e293b"/>
+                    <circle cx="492" cy="332" r="10" fill="#1e293b"/>
+                    <path d="M412 385 Q450 416 488 385" stroke="#9a3412" stroke-width="9" fill="none" stroke-linecap="round"/>
+                    <path d="M210 860 C220 620, 325 510, 450 510 C575 510, 680 620, 690 860 Z" fill="url(#suit)"/>
+                    <polygon points="450,515 415,615 450,655 485,615" fill="#ffffff"/>
+                    <polygon points="450,565 432,625 450,765 468,625" fill="#be123c"/>
+                    <text x="450" y="832" text-anchor="middle" fill="#fde68a" font-family="Montserrat, sans-serif" font-size="28" font-weight="800" letter-spacing="3">KAMPANJA • YHDESSÄ</text>
+                </svg>
+            `.trim();
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
         }
-      ];
 
-      const NUM_FX = [
-        { id: 1, key: "1", label: "HORIZON" },
-        { id: 2, key: "2", label: "ORBIT" },
-        { id: 3, key: "3", label: "DOT MATRIX" },
-        { id: 4, key: "4", label: "CIRCUIT" },
-        { id: 5, key: "5", label: "ION RINGS" },
-        { id: 6, key: "6", label: "STARFALL" },
-        { id: 7, key: "7", label: "BASS EQ" },
-        { id: 8, key: "8", label: "LASER FAN" },
-        { id: 9, key: "9", label: "WAVE MESH" },
-        { id: 0, key: "0", label: "VORTEX RING" }
-      ];
-
-      const MIX_MODES = [
-        { id: "morph", label: "MORPH" },
-        { id: "liquid", label: "LIQUID" },
-        { id: "wave", label: "WAVE" }
-      ];
-
-      const CAM_FX = [
-        { id: "ghost", label: "GHOST" },
-        { id: "outline", label: "ÄÄRIVIIVA" },
-        { id: "neon_edge", label: "TUPLA ÄÄRI" },
-        { id: "ghost_trail", label: "GHOST JÄLKI" }
-      ];
-
-      const TXT_FX = [
-        { id: "wave", label: "1. AALTO" },
-        { id: "jitter", label: "2. VÄREILY" },
-        { id: "bounce", label: "3. POMPPU" },
-        { id: "split", label: "4. JAKO" },
-        { id: "glow", label: "5. HEHKU" },
-        { id: "box", label: "6. KEHYS" },
-        { id: "tilt", label: "7. KIERTO" },
-        { id: "pulse", label: "8. PULSSI" },
-        { id: "shadow", label: "9. VARJO" }
-      ];
-
-      const FONTS = [
-        { label: "MONO", family: '"Courier New", Courier, monospace' },
-        { label: "IMPACT", family: '"Impact", "Arial Black", sans-serif' },
-        { label: "FUTURA", family: '"Futura", "Trebuchet MS", sans-serif' },
-        { label: "SERIF", family: '"Georgia", serif' }
-      ];
-
-      const state = {
-        width: 1,
-        height: 1,
-        dpr: Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.5 : 2),
-        time: 0,
-        lastFrame: performance.now(),
-        bpm: 120,
-        beatPhase: 0,
-        bassPulse: 0,
-        hudHidden: false,
-
-        palIndex: 0, // 0: BW, 1: MATRIX, 2: CYBER
-        effectsEnabled: true,
-        numFxId: 1,
-        mixIndex: 0,
-
-        audioEnabled: false,
-        audioLevel: 0,
-        bassLevel: 0,
-        midLevel: 0,
-        trebleLevel: 0,
-        audioCtx: null,
-        analyser: null,
-        freqData: null,
-        audioSource: null,
-
-        cam: {
-          enabled: false,
-          fxIndex: 0,
-          facingMode: "user",
-          devices: [],
-          deviceIndex: 0,
-          isMirrored: true,
-          zoom: 1.0,
-          stream: null,
-          lastProcessTime: 0,
-          lastError: ""
-        },
-
-        logoVisible: true,
-        logoScale: 1.0,
-        logoImg: null,
-
-        textVisible: true,
-        liveText: "LIVE MIX",
-        txtFxIndex: 0,
-        typingActive: false,
-        typeDraft: "LIVE MIX",
-        scrollOffset: 0,
-        fontIndex: 0,
-        textScale: 1.35
-      };
-
-      function currentPalette() {
-        return PALETTES[state.palIndex] || PALETTES[0];
-      }
-
-      function applyPaletteTheme() {
-        const p = currentPalette();
-        document.documentElement.style.setProperty("--bg", p.bg);
-        document.documentElement.style.setProperty("--accent", p.accent);
-        document.documentElement.style.setProperty("--accent-2", p.accent2);
-        document.documentElement.style.setProperty("--accent-3", p.accent3);
-        document.documentElement.style.setProperty("--panel-border", p.accent + "66");
-      }
-
-      function cyclePalette() {
-        state.palIndex = (state.palIndex + 1) % PALETTES.length;
-        applyPaletteTheme();
-        updateUi();
-      }
-
-      function setPalette(idx) {
-        state.palIndex = ((idx % PALETTES.length) + PALETTES.length) % PALETTES.length;
-        applyPaletteTheme();
-        updateUi();
-      }
-
-      function resize() {
-        const maxDpr = isTouchDevice ? 1.5 : 2;
-        state.dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-        state.width = window.innerWidth;
-        state.height = window.innerHeight;
-        canvas.width = Math.floor(state.width * state.dpr);
-        canvas.height = Math.floor(state.height * state.dpr);
-        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
-
-        const bw = isTouchDevice ? 360 : 540;
-        const bh = Math.max(220, Math.round(bw * (state.height / Math.max(1, state.width))));
-        fxBuffer.width = bw;
-        fxBuffer.height = bh;
-
-        const gw = isTouchDevice ? 160 : 224;
-        const gh = Math.max(96, Math.round(gw * (state.height / Math.max(1, state.width))));
-        camInCanvas.width = gw;
-        camInCanvas.height = gh;
-        camFxCanvas.width = gw;
-        camFxCanvas.height = gh;
-        ghostTrailCanvas.width = gw;
-        ghostTrailCanvas.height = gh;
-      }
-
-      window.addEventListener("resize", resize);
-      if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
-      resize();
-      applyPaletteTheme();
-
-      // KAMERAZOOM (NIPPIS / RULLA / NAPIT)
-      function setCamZoom(val) {
-        state.cam.zoom = Math.max(1.0, Math.min(3.5, +val.toFixed(2)));
-        updateUi();
-      }
-
-      let pinchStartDist = 0;
-      let pinchStartZoom = 1.0;
-      function touchDistance(t1, t2) {
-        return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
-      }
-
-      canvas.addEventListener("touchstart", e => {
-        if (e.touches.length === 2) {
-          pinchStartDist = Math.max(20, touchDistance(e.touches[0], e.touches[1]));
-          pinchStartZoom = state.cam.zoom;
+        function createDefaultPopupSvg(type) {
+            let svg = '';
+            if (type === 1) {
+                svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+                    <circle cx="100" cy="100" r="90" fill="#d946ef" stroke="#ffffff" stroke-width="8"/>
+                    <text x="100" y="115" text-anchor="middle" fill="#ffffff" font-family="Montserrat" font-size="64" font-weight="900">HOT</text>
+                </svg>`;
+            } else if (type === 2) {
+                svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+                    <polygon points="100,10 126,75 195,75 138,115 160,180 100,140 40,180 62,115 5,75 74,75" fill="#f59e0b" stroke="#ffffff" stroke-width="6"/>
+                    <text x="100" y="115" text-anchor="middle" fill="#0f172a" font-family="Montserrat" font-size="36" font-weight="900">NEW</text>
+                </svg>`;
+            } else {
+                svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+                    <rect x="15" y="15" width="170" height="170" rx="30" fill="#10b981" stroke="#ffffff" stroke-width="8"/>
+                    <text x="100" y="118" text-anchor="middle" fill="#ffffff" font-family="Montserrat" font-size="42" font-weight="900">100%</text>
+                </svg>`;
+            }
+            const img = new Image();
+            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.trim());
+            return img;
         }
-      }, { passive: true });
 
-      canvas.addEventListener("touchmove", e => {
-        if (e.touches.length === 2 && pinchStartDist > 0) {
-          const dist = touchDistance(e.touches[0], e.touches[1]);
-          setCamZoom(pinchStartZoom * (dist / pinchStartDist));
+        function createDefaultCampaignLogo(num) {
+            const img = new Image();
+            const label = num === 1 ? 'VAALILIITTO' : 'SUOMI 2026';
+            const fill1 = num === 1 ? '#f59e0b' : '#be123c';
+            const svg = `
+                <svg xmlns="http://www.w3.org/2000/svg" width="260" height="260" viewBox="0 0 260 260">
+                    <circle cx="130" cy="130" r="116" fill="#0f172a" stroke="${fill1}" stroke-width="10"/>
+                    <polygon points="130,38 152,86 204,92 165,127 176,178 130,152 84,178 95,127 56,92 108,86" fill="${fill1}"/>
+                    <text x="130" y="214" text-anchor="middle" fill="#ffffff" font-family="Montserrat, sans-serif" font-size="22" font-weight="900">${label}</text>
+                </svg>
+            `.trim();
+            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+            return img;
         }
-      }, { passive: true });
 
-      canvas.addEventListener("touchend", e => {
-        if (e.touches.length < 2) pinchStartDist = 0;
-      }, { passive: true });
-
-      canvas.addEventListener("wheel", e => {
-        if (!state.cam.enabled) return;
-        e.preventDefault();
-        setCamZoom(state.cam.zoom + (e.deltaY < 0 ? 0.15 : -0.15));
-      }, { passive: false });
-
-      // AUDIO / MUSIIKKIREAKTIIVISUUS
-      async function toggleMicAudio() {
-        if (state.audioEnabled) {
-          state.audioEnabled = false;
-          state.audioLevel = 0;
-          state.bassLevel = 0;
-          state.midLevel = 0;
-          state.trebleLevel = 0;
-          updateUi();
-          return;
-        }
-        try {
-          if (!state.audioCtx) {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            state.audioCtx = new AudioCtx();
-            state.analyser = state.audioCtx.createAnalyser();
-            state.analyser.fftSize = 256;
-            state.analyser.smoothingTimeConstant = 0.72;
-            state.freqData = new Uint8Array(state.analyser.frequencyBinCount);
-          }
-          if (state.audioCtx.state === "suspended") await state.audioCtx.resume();
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-          if (state.audioSource) {
-            try { state.audioSource.disconnect(); } catch (_) {}
-          }
-          state.audioSource = state.audioCtx.createMediaStreamSource(stream);
-          state.audioSource.connect(state.analyser);
-          state.audioEnabled = true;
-        } catch (err) {
-          console.warn("Mic error:", err);
-          state.audioEnabled = false;
-        }
-        updateUi();
-      }
-
-      function sampleMusicEnergy(dt) {
-        if (state.audioEnabled && state.analyser && state.freqData) {
-          state.analyser.getByteFrequencyData(state.freqData);
-          const len = state.freqData.length;
-          const bEnd = Math.max(3, Math.floor(len * 0.14));
-          const mEnd = Math.max(bEnd + 3, Math.floor(len * 0.45));
-          const tEnd = Math.max(mEnd + 3, Math.floor(len * 0.85));
-
-          let bSum = 0;
-          for (let i = 1; i < bEnd; i++) bSum += state.freqData[i];
-          const rawBass = Math.min(1.4, (bSum / (Math.max(1, bEnd - 1) * 255)) * 1.45);
-
-          let mSum = 0;
-          for (let i = bEnd; i < mEnd; i++) mSum += state.freqData[i];
-          const rawMid = Math.min(1.4, (mSum / (Math.max(1, mEnd - bEnd) * 255)) * 1.5);
-
-          let tSum = 0;
-          for (let i = mEnd; i < tEnd; i++) tSum += state.freqData[i];
-          const rawTreble = Math.min(1.4, (tSum / (Math.max(1, tEnd - mEnd) * 255)) * 1.75);
-
-          state.bassLevel = Math.max(rawBass, state.bassLevel * Math.pow(0.08, dt));
-          state.midLevel = rawMid * 0.7 + state.midLevel * 0.3;
-          state.trebleLevel = Math.max(rawTreble, state.trebleLevel * Math.pow(0.14, dt));
-          state.audioLevel = Math.min(1.4, rawBass * 0.5 + rawMid * 0.35 + rawTreble * 0.25);
-          if (rawBass > 0.65 && state.bassPulse < 0.4) state.bassPulse = Math.min(1.2, rawBass);
-        } else {
-          const kick = Math.pow(Math.max(0, 1 - state.beatPhase * 2.3), 2);
-          const mel = 0.35 + 0.35 * Math.sin(state.time * 3.8) * Math.cos(state.time * 1.6);
-          const hi = 0.2 + 0.35 * Math.max(0, Math.sin(state.time * 16));
-          state.bassLevel = Math.max(kick * 0.85, state.bassPulse * 0.8);
-          state.midLevel = mel;
-          state.trebleLevel = hi;
-          state.audioLevel = Math.min(1.2, state.bassLevel * 0.5 + state.midLevel * 0.35 + state.trebleLevel * 0.2);
-        }
-      }
-
-      // KAMERA (PC + PUHELIN ETU / TAKA)
-      async function refreshVideoDevices() {
-        try {
-          if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return [];
-          const list = await navigator.mediaDevices.enumerateDevices();
-          const cams = list.filter(d => d.kind === "videoinput");
-          state.cam.devices = cams;
-          return cams;
-        } catch (_) {
-          return [];
-        }
-      }
-
-      function inferMirror(label, facing) {
-        const l = (label || "").toLowerCase();
-        if (/back|rear|environment|taka|world/i.test(l)) return false;
-        return facing === "user" || !isTouchDevice;
-      }
-
-      async function attachStreamToVideo(stream) {
-        state.cam.stream = stream;
-        videoEl.srcObject = null;
-        videoEl.srcObject = stream;
-        videoEl.muted = true;
-        videoEl.playsInline = true;
-        videoEl.setAttribute("playsinline", "");
-        videoEl.setAttribute("autoplay", "");
-
-        if (videoEl.readyState < 2) {
-          await new Promise(resolve => {
-            const onReady = () => {
-              videoEl.removeEventListener("loadedmetadata", onReady);
-              videoEl.removeEventListener("canplay", onReady);
-              resolve();
+        function initDefaults() {
+            const img = new Image();
+            img.onload = () => {
+                bgImage = img;
+                drawFrame();
             };
-            videoEl.addEventListener("loadedmetadata", onReady, { once: true });
-            videoEl.addEventListener("canplay", onReady, { once: true });
-            setTimeout(resolve, 1200);
-          });
-        }
-        try { await videoEl.play(); } catch (_) {}
-      }
+            img.src = createDefaultPortraitDataUrl();
 
-      async function startCamera(mode = "auto") {
-        state.cam.lastError = "";
-
-        if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
-          state.cam.lastError = "VAATII HTTPS/LOCALHOST";
-          state.cam.enabled = false;
-          updateUi();
-          return;
+            popupImages[0] = createDefaultPopupSvg(1);
+            popupImages[1] = createDefaultPopupSvg(2);
+            popupImages[2] = createDefaultPopupSvg(3);
         }
 
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          state.cam.lastError = "EI GETUSERMEDIA";
-          state.cam.enabled = false;
-          updateUi();
-          return;
+        // --- Älykäs väripaletti ---
+        function hexToHsl(hex) {
+            const clean = hex.replace('#', '');
+            const r = parseInt(clean.substring(0, 2), 16) / 255;
+            const g = parseInt(clean.substring(2, 4), 16) / 255;
+            const b = parseInt(clean.substring(4, 6), 16) / 255;
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            let h = 0, s = 0, l = (max + min) / 2;
+            if (max !== min) {
+                const d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                switch (max) {
+                    case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                    case g: h = (b - r) / d + 2; break;
+                    case b: h = (r - g) / d + 4; break;
+                }
+                h /= 6;
+            }
+            return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
         }
 
-        if (state.cam.stream) {
-          state.cam.stream.getTracks().forEach(t => t.stop());
-          state.cam.stream = null;
+        function hslToHex(h, s, l) {
+            const hue = ((h % 360) + 360) % 360;
+            const sat = Math.max(0, Math.min(100, s)) / 100;
+            const light = Math.max(0, Math.min(100, l)) / 100;
+            const a = sat * Math.min(light, 1 - light);
+            const f = (n) => {
+                const k = (n + hue / 30) % 12;
+                const color = light - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+                return Math.round(255 * color).toString(16).padStart(2, '0');
+            };
+            return `#${f(0)}${f(8)}${f(4)}`;
         }
 
-        const devices = await refreshVideoDevices();
-        const attempts = [];
+        function generateSmartPalette(primaryHex) {
+            const { h, s } = hexToHsl(primaryHex);
+            document.getElementById('primary-color-input').value = primaryHex;
+            document.getElementById('bg-color-1').value = hslToHex(h, Math.max(25, s - 15), 9);
+            document.getElementById('bg-color-2').value = hslToHex((h + 18) % 360, Math.max(30, s), 22);
+            document.getElementById('t1-color').value = '#ffffff';
+            document.getElementById('t2-color').value = hslToHex((h + 42) % 360, 90, 82);
+            document.getElementById('t3-btn-color').value = hslToHex((h + 150) % 360, 78, 44);
+            document.getElementById('t3-color').value = '#ffffff';
+            document.getElementById('shape-color').value = hslToHex((h + 42) % 360, 88, 56);
+            document.getElementById('media-border-color').value = hslToHex((h + 42) % 360, 88, 56);
+            drawFrame();
+        }
 
-        if (mode === "cycle" && devices.length > 1) {
-          state.cam.deviceIndex = (state.cam.deviceIndex + 1) % devices.length;
-          const dev = devices[state.cam.deviceIndex];
-          const mir = inferMirror(dev.label, state.cam.facingMode);
-          attempts.push({
-            constraints: { video: { deviceId: dev.deviceId }, audio: false },
-            mirror: mir,
-            facing: mir ? "user" : "environment"
-          });
-        } else if (mode === "front") {
-          const frontDev = devices.find(d => /front|user|face|etu|webcam|pc|usb|integrated/i.test(d.label || ""));
-          if (frontDev) {
-            attempts.push({
-              constraints: { video: { deviceId: frontDev.deviceId }, audio: false },
-              mirror: true,
-              facing: "user"
+        // --- Kuvasuhde ja Kesto ---
+        function setAspectRatio(ratio) {
+            currentAspect = ratio;
+            const dim = canvasSizes[ratio];
+            canvas.width = dim.width;
+            canvas.height = dim.height;
+
+            ['9-16', '1-1', '16-9'].forEach((key) => {
+                const btn = document.getElementById(`btn-${key}`);
+                const active = key === ratio.replace(':', '-');
+                btn.className = active
+                    ? 'px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition cursor-pointer shadow'
+                    : 'px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg text-gray-300 hover:bg-gray-700 transition cursor-pointer';
             });
-          }
-          attempts.push({
-            constraints: { video: { facingMode: "user" }, audio: false },
-            mirror: true,
-            facing: "user"
-          });
-        } else if (mode === "back") {
-          const backDev = devices.find(d => /back|rear|environment|taka|world/i.test(d.label || ""));
-          if (backDev) {
-            attempts.push({
-              constraints: { video: { deviceId: backDev.deviceId }, audio: false },
-              mirror: false,
-              facing: "environment"
+            drawFrame();
+        }
+
+        function setDuration(sec) {
+            videoDuration = sec;
+            timelineSlider.max = String(sec);
+            durationLabel.textContent = `${sec.toFixed(1)}s`;
+            if (currentTime > videoDuration) {
+                currentTime = 0;
+                timelineSlider.value = '0';
+                timeDisplay.textContent = '0.0s';
+            }
+            [5, 8, 10].forEach((d) => {
+                const btn = document.getElementById(`dur-${d}`);
+                btn.className = d === sec
+                    ? 'px-2 py-1.5 text-xs font-bold rounded-lg bg-gray-700 text-amber-300 transition cursor-pointer'
+                    : 'px-2 py-1.5 text-xs font-bold rounded-lg text-gray-300 hover:bg-gray-700 transition cursor-pointer';
             });
-          }
-          attempts.push({
-            constraints: { video: { facingMode: "environment" }, audio: false },
-            mirror: false,
-            facing: "environment"
-          });
+            drawFrame();
         }
 
-        attempts.push({
-          constraints: { video: true, audio: false },
-          mirror: !isTouchDevice || state.cam.facingMode === "user",
-          facing: state.cam.facingMode
-        });
-        attempts.push({
-          constraints: { video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
-          mirror: !isTouchDevice,
-          facing: "user"
-        });
+        function loadTemplate(name) {
+            const tpl = templates[name];
+            if (!tpl) return;
+            document.getElementById('primary-color-input').value = tpl.primary;
+            document.getElementById('bg-color-1').value = tpl.bg1;
+            document.getElementById('bg-color-2').value = tpl.bg2;
+            document.getElementById('bg-effect').value = tpl.bgEffect;
+            document.getElementById('media-placement').value = tpl.placement;
+            document.getElementById('frame-pos-x').value = tpl.frameX;
+            document.getElementById('frame-pos-y').value = tpl.frameY;
+            document.getElementById('frame-size').value = tpl.frameSize;
+            document.getElementById('media-pan-x').value = tpl.panX;
+            document.getElementById('media-pan-y').value = tpl.panY;
+            document.getElementById('media-zoom').value = tpl.zoom;
+            document.getElementById('media-border-width').value = tpl.borderWidth;
+            document.getElementById('media-border-color').value = tpl.borderColor;
 
-        let stream = null;
-        for (const att of attempts) {
-          try {
-            stream = await navigator.mediaDevices.getUserMedia(att.constraints);
-            if (stream && stream.getVideoTracks().length > 0) {
-              state.cam.isMirrored = att.mirror;
-              state.cam.facingMode = att.facing;
-              break;
+            document.getElementById('t1-text').value = tpl.t1;
+            document.getElementById('t1-font').value = tpl.t1Font;
+            document.getElementById('t1-color').value = tpl.t1Color;
+            document.getElementById('t1-size').value = tpl.t1Size;
+            document.getElementById('t1-anim').value = tpl.t1Anim;
+
+            document.getElementById('t2-text').value = tpl.t2;
+            document.getElementById('t2-font').value = tpl.t2Font;
+            document.getElementById('t2-color').value = tpl.t2Color;
+            document.getElementById('t2-size').value = tpl.t2Size;
+            document.getElementById('t2-anim').value = tpl.t2Anim;
+
+            document.getElementById('t3-text').value = tpl.t3;
+            document.getElementById('t3-color').value = tpl.t3Color;
+            document.getElementById('t3-btn-color').value = tpl.t3BtnColor;
+            document.getElementById('t3-size').value = tpl.t3Size;
+            document.getElementById('t3-anim').value = tpl.t3Anim;
+
+            document.getElementById('shape-type').value = tpl.shapeType;
+            document.getElementById('shape-text').value = tpl.shapeText;
+            document.getElementById('shape-color').value = tpl.shapeColor;
+            document.getElementById('shape-anim').value = tpl.shapeAnim;
+
+            restartAnimation();
+        }
+
+        function removePopupImage(idx) {
+            popupImages[idx - 1] = null;
+            document.getElementById(`pop${idx}-file`).value = '';
+            drawFrame();
+        }
+
+        function removeLogo(idx) {
+            if (idx === 1) logo1Img = null;
+            else logo2Img = null;
+            document.getElementById(`logo${idx}-input`).value = '';
+            drawFrame();
+        }
+
+        function clearBackgroundMedia() {
+            bgImage = null;
+            if (bgVideo) {
+                bgVideo.pause();
+                bgVideo = null;
             }
-          } catch (err) {
-            state.cam.lastError = (err && err.name) ? err.name : "KAMERAVIRHE";
-          }
+            document.getElementById('bg-media-input').value = '';
+            document.getElementById('bg-media-status').textContent = 'Vain taustaväri';
+            drawFrame();
         }
 
-        if (!stream) {
-          state.cam.enabled = false;
-          updateUi();
-          return;
+        function centerMediaInsideFrame() {
+            document.getElementById('media-pan-x').value = 0;
+            document.getElementById('media-pan-y').value = 0;
+            document.getElementById('media-zoom').value = 100;
+            drawFrame();
         }
 
-        await refreshVideoDevices();
-        state.cam.lastError = "";
-        await attachStreamToVideo(stream);
-        state.cam.enabled = true;
-        updateUi();
-      }
-
-      function stopCamera() {
-        if (state.cam.stream) {
-          state.cam.stream.getTracks().forEach(t => t.stop());
-          state.cam.stream = null;
-        }
-        videoEl.srcObject = null;
-        state.cam.enabled = false;
-        ghostTrailCtx.clearRect(0, 0, ghostTrailCanvas.width, ghostTrailCanvas.height);
-        updateUi();
-      }
-
-      function toggleCamera() {
-        if (state.cam.enabled) stopCamera();
-        else startCamera("auto");
-      }
-
-      function switchFrontCamera() {
-        state.cam.facingMode = "user";
-        startCamera("front");
-      }
-
-      function switchBackCamera() {
-        state.cam.facingMode = "environment";
-        startCamera("back");
-      }
-
-      function flipCameraDevice() {
-        if (state.cam.devices.length > 1) startCamera("cycle");
-        else if (state.cam.facingMode === "user") switchBackCamera();
-        else switchFrontCamera();
-      }
-
-      function drawNumberEffect(t, id) {
-        const pal = currentPalette().colors;
-        const w = state.width;
-        const h = state.height;
-        const cx = w * 0.5;
-        const cy = h * 0.5;
-        const minDim = Math.min(w, h);
-        const bass = state.bassLevel;
-        const mid = state.midLevel;
-        const treble = state.trebleLevel;
-
-        ctx.save();
-        ctx.globalCompositeOperation = "screen";
-
-        if (id === 1) {
-          const horY = h * 0.58 + Math.sin(t * 2.2) * 18;
-          for (let i = 0; i < 9; i++) {
-            const ry = horY - minDim * 0.25 + i * (11 + bass * 8);
-            ctx.fillStyle = pal[i % pal.length];
-            ctx.fillRect(cx - minDim * 0.28, ry, minDim * 0.56, 5 + bass * 4);
-          }
-        } else if (id === 2) {
-          for (let i = 0; i < 16; i++) {
-            const ang = t * (1.4 + mid * 2.2) + i * 0.4;
-            const rad = minDim * (0.14 + (i % 5) * 0.065 + bass * 0.06);
-            ctx.fillStyle = pal[i % pal.length];
-            ctx.fillRect(cx + Math.cos(ang) * rad - 8, cy + Math.sin(ang) * rad - 8, 16, 16);
-          }
-        } else if (id === 3) {
-          const step = 28;
-          for (let y = 50; y < h - 90; y += step) {
-            for (let x = 16; x < w - 16; x += step) {
-              const v = Math.sin(x * 0.02 + y * 0.02 - t * 3.5 + bass * 3.5);
-              if (v > 0.15) {
-                ctx.fillStyle = pal[Math.abs(Math.floor((x + y) / step)) % pal.length];
-                ctx.fillRect(x, y, 9 + bass * 5, 9 + bass * 5);
-              }
-            }
-          }
-        } else if (id === 4) {
-          ctx.lineWidth = 3;
-          for (let i = 0; i < 8; i++) {
-            const y = 70 + ((t * 75 + i * 52) % Math.max(90, h - 160));
-            ctx.strokeStyle = pal[i % pal.length];
-            ctx.beginPath();
-            ctx.moveTo(16, y);
-            ctx.lineTo(w * 0.36, y);
-            ctx.lineTo(w * 0.44, y + 16 + mid * 14);
-            ctx.lineTo(w - 16, y + 16 + mid * 14);
-            ctx.stroke();
-          }
-        } else if (id === 5) {
-          ctx.lineWidth = 3;
-          for (let i = 1; i <= 6; i++) {
-            const rad = minDim * (0.08 * i + bass * 0.05);
-            ctx.strokeStyle = pal[i % pal.length];
-            ctx.beginPath();
-            ctx.arc(cx, cy, rad, t * (0.9 + i * 0.18), t * (0.9 + i * 0.18) + Math.PI * 1.45);
-            ctx.stroke();
-          }
-        } else if (id === 6) {
-          for (let i = 0; i < 32; i++) {
-            const a = i * 2.39996 + t * 0.4;
-            const d = ((t * 110 + i * 28) % (minDim * 0.78)) + 10;
-            ctx.fillStyle = pal[i % pal.length];
-            ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 4 + treble * 6, 4 + treble * 6);
-          }
-        } else if (id === 7) {
-          const cols = 18;
-          const cw = w / cols;
-          for (let i = 0; i < cols; i++) {
-            const active = (Math.floor(t * 8) + i) % 4 === 0;
-            const bh = active ? 65 + bass * 140 : 20 + mid * 55;
-            ctx.fillStyle = pal[i % pal.length];
-            ctx.fillRect(i * cw + 4, cy - bh * 0.5, cw - 8, bh);
-          }
-        } else if (id === 8) {
-          const rays = 18;
-          for (let i = 0; i < rays; i++) {
-            const ang = (i / rays) * Math.PI * 2 + t * (1.6 + mid * 2.5);
-            ctx.strokeStyle = pal[i % pal.length];
-            ctx.lineWidth = 2.5 + bass * 3.5;
-            ctx.beginPath();
-            ctx.moveTo(cx, cy);
-            ctx.lineTo(cx + Math.cos(ang) * minDim * 0.88, cy + Math.sin(ang) * minDim * 0.88);
-            ctx.stroke();
-          }
-        } else if (id === 9) {
-          ctx.lineWidth = 2.5;
-          for (let row = 0; row < 8; row++) {
-            ctx.strokeStyle = pal[row % pal.length];
-            ctx.beginPath();
-            for (let x = 0; x <= w; x += 24) {
-              const wy = 90 + row * ((h - 180) / 7) + Math.sin(x * 0.02 + t * 3.5 + row * 0.6) * (18 + bass * 28);
-              if (x === 0) ctx.moveTo(x, wy);
-              else ctx.lineTo(x, wy);
-            }
-            ctx.stroke();
-          }
-        } else {
-          for (let i = 0; i < 24; i++) {
-            const ang = (i / 24) * Math.PI * 2 - t * (2.0 + mid * 2.4);
-            const rad = minDim * (0.22 + (i % 3) * 0.08 + bass * 0.08);
-            ctx.fillStyle = pal[i % pal.length];
-            ctx.fillRect(cx + Math.cos(ang) * rad - 7, cy + Math.sin(ang) * rad - 7, 14, 14);
-          }
-        }
-
-        ctx.restore();
-      }
-
-      // GHOST & ÄÄRIVIIVA KAMERA (ZOOM + PALETTI)
-      function renderCameraLayer(t, now) {
-        if (!state.cam.enabled) return;
-        const w = state.width;
-        const h = state.height;
-        const gw = camInCanvas.width;
-        const gh = camInCanvas.height;
-        const fx = CAM_FX[state.cam.fxIndex].id;
-        const p = currentPalette();
-        const [r1, g1, b1] = p.edgeRgb;
-        const [r2, g2, b2] = p.edgeSecondaryRgb;
-        const z = state.cam.zoom;
-
-        if (videoEl.readyState >= 2 && now - state.cam.lastProcessTime > 30) {
-          state.cam.lastProcessTime = now;
-          camInCtx.save();
-          camInCtx.translate(gw * 0.5, gh * 0.5);
-          camInCtx.scale(state.cam.isMirrored ? -z : z, z);
-          camInCtx.translate(-gw * 0.5, -gh * 0.5);
-          camInCtx.drawImage(videoEl, 0, 0, gw, gh);
-          camInCtx.restore();
-
-          const src = camInCtx.getImageData(0, 0, gw, gh);
-          const d = src.data;
-          const outImg = camFxCtx.createImageData(gw, gh);
-          const od = outImg.data;
-          const thresh = fx === "outline" ? 28 : 36;
-
-          for (let y = 1; y < gh - 1; y++) {
-            for (let x = 1; x < gw - 1; x++) {
-              const idx = (y * gw + x) * 4;
-              const idxL = (y * gw + (x - 1)) * 4;
-              const idxR = (y * gw + (x + 1)) * 4;
-              const idxU = ((y - 1) * gw + x) * 4;
-              const idxD = ((y + 1) * gw + x) * 4;
-
-              const lumL = d[idxL] * 0.3 + d[idxL + 1] * 0.59 + d[idxL + 2] * 0.11;
-              const lumR = d[idxR] * 0.3 + d[idxR + 1] * 0.59 + d[idxR + 2] * 0.11;
-              const lumU = d[idxU] * 0.3 + d[idxU + 1] * 0.59 + d[idxU + 2] * 0.11;
-              const lumD = d[idxD] * 0.3 + d[idxD + 1] * 0.59 + d[idxD + 2] * 0.11;
-
-              const mag = Math.abs(lumR - lumL) + Math.abs(lumD - lumU);
-              if (mag > thresh) {
-                const strength = Math.min(1, (mag - thresh) / 60);
-                const useAlt = fx === "neon_edge" && (x + y) % 2 === 0;
-                const cr = useAlt ? r2 : r1;
-                const cg = useAlt ? g2 : g1;
-                const cb = useAlt ? b2 : b1;
-                od[idx] = cr;
-                od[idx + 1] = cg;
-                od[idx + 2] = cb;
-                od[idx + 3] = Math.min(250, Math.round(130 + strength * 120));
-              } else {
-                od[idx + 3] = 0;
-              }
-            }
-          }
-
-          camFxCtx.putImageData(outImg, 0, 0);
-
-          if (fx === "ghost_trail") {
-            ghostTrailCtx.save();
-            ghostTrailCtx.globalCompositeOperation = "source-over";
-            ghostTrailCtx.fillStyle = "rgba(0, 0, 0, 0.16)";
-            ghostTrailCtx.fillRect(0, 0, gw, gh);
-            ghostTrailCtx.globalAlpha = 0.72;
-            ghostTrailCtx.drawImage(camFxCanvas, Math.sin(t * 2.0) * 2.2, -1.2, gw, gh);
-            ghostTrailCtx.restore();
-          }
-        }
-
-        ctx.save();
-        ctx.globalCompositeOperation = "screen";
-
-        if (fx === "ghost_trail") {
-          ctx.globalAlpha = 0.78;
-          ctx.drawImage(ghostTrailCanvas, 0, 0, w, h);
-          ctx.globalAlpha = 0.92;
-          ctx.drawImage(camFxCanvas, 0, 0, w, h);
-        } else if (fx === "neon_edge") {
-          ctx.globalAlpha = 0.48;
-          ctx.drawImage(camFxCanvas, -3, 0, w, h);
-          ctx.drawImage(camFxCanvas, 3, 0, w, h);
-          ctx.globalAlpha = 0.95;
-          ctx.drawImage(camFxCanvas, 0, 0, w, h);
-        } else if (fx === "outline") {
-          ctx.globalAlpha = 0.95;
-          ctx.drawImage(camFxCanvas, 0, 0, w, h);
-        } else {
-          const dx = Math.sin(t * 1.6) * 7;
-          const dy = Math.cos(t * 1.2) * 5;
-          ctx.globalAlpha = 0.44;
-          ctx.drawImage(camFxCanvas, dx - 5, dy - 4, w, h);
-          ctx.globalAlpha = 0.92;
-          ctx.drawImage(camFxCanvas, dx, dy, w, h);
-        }
-
-        ctx.restore();
-      }
-
-      function applyMusicMorphLiquidWave() {
-        if (!state.effectsEnabled) return;
-        const mode = MIX_MODES[state.mixIndex].id;
-        const p = currentPalette();
-        const w = state.width;
-        const h = state.height;
-        const t = state.time;
-        const bass = state.bassLevel;
-        const mid = state.midLevel;
-        const treble = state.trebleLevel;
-
-        const bw = fxBuffer.width;
-        const bh = fxBuffer.height;
-        fxBufferCtx.clearRect(0, 0, bw, bh);
-        fxBufferCtx.drawImage(canvas, 0, 0, bw, bh);
-
-        const slices = mode === "liquid" ? 26 : 20;
-        const sh = bh / slices;
-        const outH = h / slices;
-
-        ctx.save();
-        ctx.globalCompositeOperation = "source-over";
-
-        if (mode === "morph") {
-          const morphScale = 1 + Math.sin(t * 2.4) * (0.04 + mid * 0.08) + bass * 0.06;
-          for (let i = 0; i < slices; i++) {
-            const normY = (i / slices) * 2 - 1;
-            const curveShift = Math.sin(normY * Math.PI + t * 2.6) * (12 + bass * 28 + mid * 18);
-            const sliceScaleX = 1 + Math.cos(normY * Math.PI * 1.5 + t * 2.0) * (0.04 + bass * 0.09);
-            const drawW = w * sliceScaleX * morphScale;
-            const drawX = (w - drawW) * 0.5 + curveShift;
-            ctx.drawImage(fxBuffer, 0, i * sh, bw, sh + 0.5, drawX, i * outH, drawW, outH + 1.2);
-          }
-        } else if (mode === "liquid") {
-          for (let i = 0; i < slices; i++) {
-            const liqX = Math.sin(i * 0.45 + t * 4.2 + bass * 4) * (14 + mid * 30 + bass * 24);
-            const liqY = Math.cos(i * 0.35 - t * 3.4) * (4 + treble * 10);
-            ctx.drawImage(fxBuffer, 0, i * sh, bw, sh + 0.5, liqX, i * outH + liqY, w, outH + 1.4);
-          }
-        } else {
-          for (let i = 0; i < slices; i++) {
-            const waveX = Math.sin(t * 5.0 + i * 0.55) * (18 + bass * 34);
-            ctx.drawImage(fxBuffer, 0, i * sh, bw, sh + 0.5, waveX, i * outH, w, outH + 1.2);
-          }
-        }
-
-        ctx.globalCompositeOperation = "screen";
-        ctx.globalAlpha = 0.08 + bass * 0.12 + treble * 0.06;
-        ctx.fillStyle = p.colors[Math.floor(t * 3 + bass * 4) % p.colors.length];
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.restore();
-      }
-
-      function renderLogo() {
-        if (!state.logoVisible || !state.logoImg) return;
-        const img = state.logoImg;
-        const w = state.width;
-        const h = state.height;
-        const t = state.time;
-        const bass = state.bassLevel;
-        const mid = state.midLevel;
-        const mode = MIX_MODES[state.mixIndex].id;
-
-        const pulse = state.effectsEnabled ? (1 + bass * 0.24 + Math.sin(t * 4) * 0.04) : 1;
-        const size = Math.min(w, h) * 0.28 * state.logoScale * pulse;
-        const aspect = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1;
-        let dw = size;
-        let dh = size;
-        if (aspect >= 1) dh = size / aspect;
-        else dw = size * aspect;
-
-        ctx.save();
-        ctx.translate(w * 0.5, h * 0.5);
-        if (state.effectsEnabled) {
-          if (mode === "morph") ctx.scale(1 + Math.sin(t * 3) * (0.08 + bass * 0.12), 1 - Math.sin(t * 3) * (0.08 + bass * 0.12));
-          else if (mode === "liquid") ctx.rotate(Math.sin(t * 2.5 + mid * 2) * 0.12);
-          else if (mode === "wave") ctx.translate(Math.sin(t * 5) * (8 + bass * 16), Math.cos(t * 3.5) * 6);
-        }
-        ctx.drawImage(img, -dw * 0.5, -dh * 0.5, dw, dh);
-        ctx.restore();
-      }
-
-      // PITKÄ TEKSTI RULLAA KOKO NÄYTÖLLÄ + 9 TEKSTIEFEKTIÄ
-      function renderText(dt) {
-        const draft = state.typingActive && document.activeElement === hiddenSink ? hiddenSink.value : state.typeDraft;
-        const txt = state.typingActive
-          ? `${draft}${Math.floor(state.time * 4) % 2 === 0 ? "_" : ""}`
-          : state.liveText;
-        if ((!state.textVisible && !state.typingActive) || !txt) return;
-
-        const p = currentPalette();
-        const w = state.width;
-        const h = state.height;
-        const cy = h * 0.5;
-        const t = state.time;
-        const fx = TXT_FX[state.txtFxIndex].id;
-        const bass = state.bassLevel;
-        const fontSize = Math.max(30, Math.min(w, h) * 0.13) * state.textScale * (state.effectsEnabled ? 1 + bass * 0.16 : 1);
-
-        ctx.save();
-        ctx.font = `900 ${fontSize}px ${FONTS[state.fontIndex].family}`;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "middle";
-
-        const singleWidth = Math.max(40, ctx.measureText(txt).width);
-        const gap = Math.max(90, fontSize * 1.4);
-        const period = singleWidth + gap;
-        const shouldScroll = singleWidth > w * 0.78 || state.typingActive;
-
-        if (shouldScroll) {
-          const speed = 135 + bass * 90;
-          state.scrollOffset = (state.scrollOffset + dt * speed) % period;
-        } else {
-          state.scrollOffset = 0;
-        }
-
-        const drawInstance = (baseX, baseY) => {
-          if (!state.effectsEnabled) {
-            ctx.fillStyle = p.accent;
-            ctx.fillText(txt, baseX, baseY);
-            return;
-          }
-
-          if (fx === "wave") {
-            const chars = Array.from(txt);
-            let cursorX = baseX;
-            chars.forEach((ch, i) => {
-              const cw = ctx.measureText(ch).width;
-              const y = baseY + Math.sin(t * 4.5 + i * 0.65) * (16 + bass * 12);
-              ctx.fillStyle = p.colors[i % p.colors.length];
-              ctx.strokeStyle = p.bg;
-              ctx.lineWidth = 4;
-              ctx.strokeText(ch, cursorX, y);
-              ctx.fillText(ch, cursorX, y);
-              cursorX += cw;
+        // --- Kuuntelijat ---
+        function setupEventListeners() {
+            document.querySelectorAll('input, select, textarea').forEach((el) => {
+                el.addEventListener('input', () => {
+                    if (el.id === 'timeline-slider') {
+                        currentTime = parseFloat(el.value);
+                        timeDisplay.textContent = `${currentTime.toFixed(1)}s`;
+                        if (isPlaying) pause();
+                    }
+                    drawFrame();
+                });
             });
-          } else if (fx === "jitter") {
-            const jx = Math.sin(t * 45) * (7 + bass * 9);
-            const jy = Math.cos(t * 38) * 5;
-            ctx.fillStyle = p.accent2;
-            ctx.fillText(txt, baseX - jx, baseY - jy);
-            ctx.fillStyle = p.accent;
-            ctx.fillText(txt, baseX + jx, baseY + jy);
-          } else if (fx === "bounce") {
-            const hop = Math.abs(Math.sin(t * 5)) * (24 + bass * 18);
-            ctx.fillStyle = p.accent3;
-            ctx.strokeStyle = p.bg;
-            ctx.lineWidth = 4;
-            ctx.strokeText(txt, baseX, baseY - hop);
-            ctx.fillText(txt, baseX, baseY - hop);
-          } else if (fx === "split") {
-            const off = 7 + Math.sin(t * 4) * 7 + bass * 8;
-            ctx.fillStyle = p.accent;
-            ctx.fillText(txt, baseX - off, baseY);
-            ctx.fillStyle = p.accent2;
-            ctx.fillText(txt, baseX + off, baseY);
-          } else if (fx === "glow") {
-            ctx.shadowColor = p.accent;
-            ctx.shadowBlur = 22 + bass * 16;
-            ctx.fillStyle = p.accent;
-            ctx.fillText(txt, baseX, baseY);
-            ctx.shadowBlur = 0;
-          } else if (fx === "box") {
-            const bw = singleWidth + 28;
-            const bh = fontSize * 1.32;
-            ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
-            ctx.fillRect(baseX - 14, baseY - bh * 0.5, bw, bh);
-            ctx.strokeStyle = p.accent;
-            ctx.lineWidth = 3;
-            ctx.strokeRect(baseX - 14, baseY - bh * 0.5, bw, bh);
-            ctx.fillStyle = p.accent;
-            ctx.fillText(txt, baseX, baseY);
-          } else if (fx === "tilt") {
+
+            // 3x Pop-up lataukset
+            [1, 2, 3].forEach((idx) => {
+                document.getElementById(`pop${idx}-file`).addEventListener('change', (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            popupImages[idx - 1] = img;
+                            drawFrame();
+                        };
+                        img.src = ev.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            });
+
+            // Päämedia
+            document.getElementById('bg-media-input').addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                if (file.type.startsWith('video/')) {
+                    bgImage = null;
+                    const vid = document.createElement('video');
+                    vid.src = URL.createObjectURL(file);
+                    vid.muted = true; vid.loop = true; vid.playsInline = true;
+                    vid.onloadeddata = () => {
+                        bgVideo = vid;
+                        document.getElementById('bg-media-status').textContent = `Video: ${file.name}`;
+                        drawFrame();
+                    };
+                } else {
+                    bgVideo = null;
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            bgImage = img;
+                            document.getElementById('bg-media-status').textContent = `Kuva: ${file.name}`;
+                            drawFrame();
+                        };
+                        img.src = ev.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // Logot
+            [1, 2].forEach((idx) => {
+                document.getElementById(`logo${idx}-input`).addEventListener('change', (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            if (idx === 1) logo1Img = img;
+                            else logo2Img = img;
+                            drawFrame();
+                        };
+                        img.src = ev.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            });
+        }
+
+        // --- Toisto & Animaatio ---
+        function togglePlay() {
+            if (isPlaying) pause();
+            else play();
+        }
+
+        function play() {
+            if (currentTime >= videoDuration) currentTime = 0;
+            isPlaying = true;
+            playIcon.className = 'fa-solid fa-pause';
+            if (bgVideo) bgVideo.play().catch(() => {});
+            lastTimestamp = performance.now();
+            animationFrameId = requestAnimationFrame(animLoop);
+        }
+
+        function pause() {
+            isPlaying = false;
+            playIcon.className = 'fa-solid fa-play ml-0.5';
+            if (bgVideo) bgVideo.pause();
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+        }
+
+        function restartAnimation() {
+            currentTime = 0;
+            timelineSlider.value = '0';
+            timeDisplay.textContent = '0.0s';
+            drawFrame();
+            play();
+        }
+
+        function animLoop(timestamp) {
+            if (!isPlaying) return;
+            const dt = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
+            lastTimestamp = timestamp;
+            currentTime += dt;
+            if (currentTime >= videoDuration) currentTime %= videoDuration;
+            timelineSlider.value = currentTime.toFixed(2);
+            timeDisplay.textContent = `${currentTime.toFixed(1)}s`;
+            drawFrame();
+            animationFrameId = requestAnimationFrame(animLoop);
+        }
+
+        // --- Easing funktiot ---
+        function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+        function easeOutBack(t) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+        function easeOutElastic(t) { return t === 0 || t === 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * ((2 * Math.PI) / 3)) + 1; }
+        function easeOutBounce(t) {
+            const n1 = 7.5625, d1 = 2.75;
+            if (t < 1 / d1) return n1 * t * t;
+            else if (t < 2 / d1) return n1 * (t -= 1.5 / d1) * t + 0.75;
+            else if (t < 2.5 / d1) return n1 * (t -= 2.25 / d1) * t + 0.9375;
+            else return n1 * (t -= 2.625 / d1) * t + 0.984375;
+        }
+
+        function computeTransform(anim, p, baseX, baseY, spanX, spanY, time) {
+            const c = easeOutCubic(p), b = easeOutBack(p), bounce = easeOutBounce(p), elastic = easeOutElastic(p);
+            let x = baseX, y = baseY, alpha = 1, scale = 1, rotation = 0;
+            switch (anim) {
+                case 'slideLeft': x = baseX - spanX * (1 - c); alpha = Math.min(1, p * 1.6); break;
+                case 'slideRight': x = baseX + spanX * (1 - c); alpha = Math.min(1, p * 1.6); break;
+                case 'slideTop': y = baseY - spanY * (1 - c); alpha = Math.min(1, p * 1.6); break;
+                case 'slideBottom': y = baseY + spanY * (1 - c); alpha = Math.min(1, p * 1.6); break;
+                case 'fade': alpha = c; break;
+                case 'zoom': scale = 0.35 + 0.65 * c; alpha = Math.min(1, p * 1.8); break;
+                case 'pop': scale = Math.max(0, b); alpha = Math.min(1, p * 2); break;
+                case 'neon_pop': scale = Math.max(0, b); alpha = Math.min(1, p * 2); rotation = (1 - c) * 0.4; break;
+                case 'bounce': y = baseY - spanY * 0.7 * (1 - bounce); alpha = Math.min(1, p * 2.2); break;
+                case 'elastic': scale = Math.max(0, elastic); alpha = Math.min(1, p * 2.5); break;
+                case 'rotate': scale = c; rotation = (1 - c) * (-Math.PI * 1.5); alpha = Math.min(1, p * 1.8); break;
+                default: alpha = c;
+            }
+            if (p >= 1) scale += Math.sin(time * 3.5) * 0.015;
+            return { x, y, alpha, scale, rotation };
+        }
+
+        function splitToLines(rawText, maxWidth, fontSpec) {
             ctx.save();
-            ctx.translate(baseX + singleWidth * 0.5, baseY);
-            ctx.rotate(Math.sin(t * 2.5) * 0.14);
-            ctx.fillStyle = p.accent2;
-            ctx.strokeStyle = p.bg;
-            ctx.lineWidth = 4;
-            ctx.strokeText(txt, -singleWidth * 0.5, 0);
-            ctx.fillText(txt, -singleWidth * 0.5, 0);
+            ctx.font = fontSpec;
+            const paragraphs = (rawText || '').replace(/\r\n/g, '\n').split('\n');
+            const resultLines = [];
+            for (const para of paragraphs) {
+                const trimmed = para.trim();
+                if (!trimmed) { resultLines.push(''); continue; }
+                const words = trimmed.split(/\s+/);
+                let currentLine = words[0];
+                for (let i = 1; i < words.length; i++) {
+                    const testLine = `${currentLine} ${words[i]}`;
+                    if (ctx.measureText(testLine).width <= maxWidth) currentLine = testLine;
+                    else { resultLines.push(currentLine); currentLine = words[i]; }
+                }
+                resultLines.push(currentLine);
+            }
             ctx.restore();
-          } else if (fx === "pulse") {
-            const sc = 1 + Math.sin(t * 7) * 0.14 + bass * 0.18;
+            return resultLines;
+        }
+
+        // --- Pääpiirto ---
+        function drawFrame() {
+            const w = canvas.width, h = canvas.height;
+            const bg1 = document.getElementById('bg-color-1').value;
+            const bg2 = document.getElementById('bg-color-2').value;
+            const bgEffect = document.getElementById('bg-effect').value;
+
+            // 1. Taustagradientti
+            const grad = ctx.createLinearGradient(0, 0, w, h);
+            grad.addColorStop(0, bg1); grad.addColorStop(1, bg2);
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+
+            // 2. Päämedia (Kuva tai Video)
+            drawMediaLayer(w, h);
+
+            // 3. Erikoisefektit (Neon, Flare, Aurora, Spotlight...)
+            drawVisualEffects(w, h, currentTime, bgEffect);
+
+            // 4. 3x Pop-up Kuvat (UUSI)
+            drawPopupImages(w, h, currentTime);
+
+            // 5. Logot
+            if (logo1Img) drawLogoLayer(logo1Img, 1, w, h, 0.15, 0.7);
+            if (logo2Img) drawLogoLayer(logo2Img, 2, w, h, 0.35, 0.7);
+
+            // 6. Muoto / Badge
+            drawShapeBadgeLayer(w, h, currentTime);
+
+            // 7. Moniriviset Tekstit
+            const placement = document.getElementById('media-placement').value;
+            const isSideCircle = placement === 'circle_side' && currentAspect !== '16:9';
+            const textAlignMode = isSideCircle ? 'left' : 'center';
+            const textXRatio = isSideCircle ? 0.08 : 0.5;
+            const textMaxWidthRatio = isSideCircle ? 0.52 : 0.84;
+
+            drawMultilineTextLayer({
+                text: document.getElementById('t1-text').value,
+                font: document.getElementById('t1-font').value,
+                color: document.getElementById('t1-color').value,
+                size: parseInt(document.getElementById('t1-size').value, 10),
+                anim: document.getElementById('t1-anim').value,
+                startTime: 0.45, duration: 0.75,
+                xRatio: textXRatio, yRatio: currentAspect === '16:9' ? 0.34 : (isSideCircle ? 0.45 : 0.67),
+                align: textAlignMode, maxWidthRatio: textMaxWidthRatio
+            }, w, h);
+
+            drawMultilineTextLayer({
+                text: document.getElementById('t2-text').value,
+                font: document.getElementById('t2-font').value,
+                color: document.getElementById('t2-color').value,
+                size: parseInt(document.getElementById('t2-size').value, 10),
+                anim: document.getElementById('t2-anim').value,
+                startTime: 0.85, duration: 0.75,
+                xRatio: textXRatio, yRatio: currentAspect === '16:9' ? 0.52 : (isSideCircle ? 0.62 : 0.78),
+                align: textAlignMode, maxWidthRatio: textMaxWidthRatio
+            }, w, h);
+
+            drawCtaLayer({
+                text: document.getElementById('t3-text').value,
+                color: document.getElementById('t3-color').value,
+                btnColor: document.getElementById('t3-btn-color').value,
+                size: parseInt(document.getElementById('t3-size').value, 10),
+                anim: document.getElementById('t3-anim').value,
+                startTime: 1.25, duration: 0.75,
+                xRatio: isSideCircle ? 0.34 : 0.5, yRatio: currentAspect === '16:9' ? 0.74 : 0.885,
+                align: 'center', maxWidthRatio: isSideCircle ? 0.56 : 0.78
+            }, w, h);
+        }
+
+        // --- UUSI: POP-UP KUVAT ANIMAATIOILLA ---
+        function drawPopupImages(w, h, time) {
+            for (let i = 1; i <= 3; i++) {
+                const img = popupImages[i - 1];
+                if (!img) continue;
+
+                const startTime = parseFloat(document.getElementById(`pop${i}-time`).value);
+                if (time < startTime) continue;
+
+                const p = Math.min(1, (time - startTime) / 0.6);
+                const anim = document.getElementById(`pop${i}-anim`).value;
+                const sizeVal = parseInt(document.getElementById(`pop${i}-size`).value, 10);
+                const xPct = parseInt(document.getElementById(`pop${i}-x`).value, 10) / 100;
+                const yPct = parseInt(document.getElementById(`pop${i}-y`).value, 10) / 100;
+
+                const baseX = w * xPct;
+                const baseY = h * yPct;
+                const tf = computeTransform(anim, p, baseX, baseY, w * 0.3, h * 0.2, time);
+
+                const scaleFactor = Math.min(w, h) / 1080;
+                const pw = sizeVal * scaleFactor;
+                const aspect = (img.naturalWidth || img.width || 1) / (img.naturalHeight || img.height || 1);
+                const ph = pw / aspect;
+
+                ctx.save();
+                ctx.translate(tf.x, tf.y);
+                ctx.rotate(tf.rotation);
+                ctx.scale(tf.scale, tf.scale);
+                ctx.globalAlpha = tf.alpha;
+
+                if (anim === 'neon_pop') {
+                    ctx.shadowColor = '#d946ef';
+                    ctx.shadowBlur = 25;
+                } else {
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+                    ctx.shadowBlur = 15;
+                }
+
+                ctx.drawImage(img, -pw / 2, -ph / 2, pw, ph);
+                ctx.restore();
+            }
+        }
+
+        // --- UUSI & LAAJENNETUT KUVATEHOSTEET (GLOW, FLARE, AURORA...) ---
+        function drawVisualEffects(w, h, time, effect) {
+            if (effect === 'none') return;
             ctx.save();
-            ctx.translate(baseX + singleWidth * 0.5, baseY);
-            ctx.scale(sc, sc);
-            ctx.fillStyle = p.accent3;
-            ctx.strokeStyle = p.bg;
-            ctx.lineWidth = 4;
-            ctx.strokeText(txt, -singleWidth * 0.5, 0);
-            ctx.fillText(txt, -singleWidth * 0.5, 0);
+
+            if (effect === 'spotlight') {
+                const cx = w * (0.5 + Math.sin(time * 0.9) * 0.14);
+                const cy = h * (0.38 + Math.cos(time * 0.7) * 0.08);
+                const spot = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(w, h) * 0.65);
+                spot.addColorStop(0, 'rgba(255, 250, 230, 0.25)');
+                spot.addColorStop(1, 'rgba(2, 6, 23, 0.45)');
+                ctx.fillStyle = spot; ctx.fillRect(0, 0, w, h);
+
+            } else if (effect === 'neon_glow') {
+                // Neon Pulsing Aura
+                const pulse = Math.sin(time * 4) * 0.15 + 0.85;
+                const neonGrad = ctx.createRadialGradient(w * 0.5, h * 0.4, w * 0.2, w * 0.5, h * 0.4, w * 0.75);
+                neonGrad.addColorStop(0, `rgba(217, 70, 239, ${0.35 * pulse})`);
+                neonGrad.addColorStop(0.5, `rgba(99, 102, 241, ${0.2 * pulse})`);
+                neonGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = neonGrad; ctx.fillRect(0, 0, w, h);
+
+            } else if (effect === 'lens_flare') {
+                // Cinematic Lens Flare
+                const fx = w * (0.3 + Math.sin(time * 0.8) * 0.2);
+                const fy = h * (0.25 + Math.cos(time * 0.8) * 0.1);
+                
+                // Main Burst
+                const flare = ctx.createRadialGradient(fx, fy, 0, fx, fy, w * 0.5);
+                flare.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+                flare.addColorStop(0.1, 'rgba(251, 191, 36, 0.6)');
+                flare.addColorStop(0.4, 'rgba(244, 114, 182, 0.2)');
+                flare.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = flare; ctx.fillRect(0, 0, w, h);
+
+                // Secondary Flare Orbs
+                for (let i = 1; i <= 3; i++) {
+                    const ox = fx + (w * 0.5 - fx) * i * 0.4;
+                    const oy = fy + (h * 0.5 - fy) * i * 0.4;
+                    ctx.fillStyle = i % 2 === 0 ? 'rgba(56, 189, 248, 0.25)' : 'rgba(236, 72, 153, 0.2)';
+                    ctx.beginPath(); ctx.arc(ox, oy, 15 * i, 0, Math.PI * 2); ctx.fill();
+                }
+
+            } else if (effect === 'aurora') {
+                // Northern Lights Waves
+                for (let i = 0; i < 3; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, h * 0.3 + i * 80);
+                    for (let x = 0; x <= w; x += 50) {
+                        const y = h * 0.3 + Math.sin(x * 0.003 + time * 1.5 + i) * 60 + i * 40;
+                        ctx.lineTo(x, y);
+                    }
+                    ctx.lineTo(w, h); ctx.lineTo(0, h);
+                    const aurGrad = ctx.createLinearGradient(0, 0, w, h);
+                    aurGrad.addColorStop(0, i === 0 ? 'rgba(16, 185, 129, 0.25)' : 'rgba(99, 102, 241, 0.2)');
+                    aurGrad.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = aurGrad; ctx.fill();
+                }
+
+            } else if (effect === 'golden_glow') {
+                const gold = ctx.createRadialGradient(w * 0.5, h * 0.35, 20, w * 0.5, h * 0.35, w * 0.65);
+                gold.addColorStop(0, 'rgba(254, 240, 138, 0.35)');
+                gold.addColorStop(0.5, 'rgba(234, 179, 8, 0.15)');
+                gold.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = gold; ctx.fillRect(0, 0, w, h);
+
+            } else if (effect === 'particles') {
+                for (let i = 0; i < 28; i++) {
+                    const px = (((i * 373) % 1000) / 1000) * w + Math.sin(time * 1.4 + i) * 28;
+                    const py = (((((i * 617) % 1000) / 1000 - time * 0.06) % 1 + 1) % 1) * h;
+                    ctx.fillStyle = i % 2 === 0 ? 'rgba(253, 230, 138, 0.4)' : 'rgba(255, 255, 255, 0.3)';
+                    ctx.beginPath(); ctx.arc(px, py, ((i % 4) + 2) * (Math.min(w, h) / 1080), 0, Math.PI * 2); ctx.fill();
+                }
+            } else if (effect === 'grain') {
+                const seed = Math.floor(time * 24) * 131;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+                for (let i = 0; i < 180; i++) {
+                    ctx.fillRect((((seed + i * 7919) % 10000) / 10000) * w, (((seed + i * 6271) % 10000) / 10000) * h, 3, 3);
+                }
+            } else if (effect === 'vignette') {
+                const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.3, w * 0.5, h * 0.5, Math.max(w, h) * 0.7);
+                vig.addColorStop(0, 'rgba(0, 0, 0, 0)'); vig.addColorStop(1, 'rgba(0, 0, 0, 0.7)');
+                ctx.fillStyle = vig; ctx.fillRect(0, 0, w, h);
+            }
             ctx.restore();
-          } else {
-            ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
-            ctx.fillText(txt, baseX + 7, baseY + 7);
-            ctx.fillStyle = p.accent;
-            ctx.fillText(txt, baseX, baseY);
-          }
-        };
-
-        if (shouldScroll) {
-          const startX = w - state.scrollOffset;
-          for (let x = startX - period; x < w + period; x += period) {
-            drawInstance(x, cy);
-          }
-        } else {
-          drawInstance((w - singleWidth) * 0.5, cy);
         }
 
-        ctx.restore();
-      }
+        // --- Taustamedia Kuvan Piirto ---
+        function drawMediaLayer(w, h) {
+            const media = (bgVideo && bgVideo.readyState >= 2) ? bgVideo : bgImage;
+            if (!media) return;
 
-      function setNumFx(id) {
-        state.numFxId = id;
-        state.effectsEnabled = true;
-        updateUi();
-      }
+            const placement = document.getElementById('media-placement').value;
+            const posX = (parseInt(document.getElementById('frame-pos-x').value, 10) / 100) * w;
+            const posY = (parseInt(document.getElementById('frame-pos-y').value, 10) / 100) * h;
+            const sizePct = parseInt(document.getElementById('frame-size').value, 10) / 100;
+            const borderWidth = parseInt(document.getElementById('media-border-width').value, 10);
+            const borderColor = document.getElementById('media-border-color').value;
 
-      function cycleNumFx() {
-        const idx = NUM_FX.findIndex(n => n.id === state.numFxId);
-        const next = NUM_FX[(idx + 1) % NUM_FX.length];
-        setNumFx(next.id);
-      }
+            if (placement === 'full_bleed') {
+                drawPannedCoverInRect(media, 0, 0, w, h);
+                return;
+            }
 
-      function cycleMixMode() {
-        state.mixIndex = (state.mixIndex + 1) % MIX_MODES.length;
-        state.effectsEnabled = true;
-        updateUi();
-      }
+            const baseDim = Math.min(w, h);
+            const diameter = baseDim * sizePct;
+            const radius = diameter / 2;
+            const left = posX - radius;
+            const rectHeight = placement === 'rounded_card' ? diameter * 0.72 : diameter;
+            const rectTop = placement === 'rounded_card' ? posY - rectHeight / 2 : posY - radius;
 
-      function setTxtFx(idx) {
-        state.txtFxIndex = ((idx % TXT_FX.length) + TXT_FX.length) % TXT_FX.length;
-        state.textVisible = true;
-        updateUi();
-      }
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+            ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
 
-      function cycleTxtFx() {
-        setTxtFx(state.txtFxIndex + 1);
-      }
+            ctx.beginPath();
+            if (placement === 'rounded_card') ctx.roundRect(left, rectTop, diameter, rectHeight, 36);
+            else ctx.arc(posX, posY, radius, 0, Math.PI * 2);
+            ctx.clip();
 
-      function registerTap() {
-        state.beatPhase = 0;
-        state.bassPulse = 1.0;
-        updateUi();
-      }
+            drawPannedCoverInRect(media, left, rectTop, diameter, rectHeight);
+            ctx.restore();
 
-      function startDirectTyping() {
-        state.typingActive = true;
-        state.typeDraft = "";
-        state.textVisible = true;
-        state.scrollOffset = 0;
-        hiddenSink.value = "";
-        hiddenSink.focus({ preventScroll: true });
-        updateUi();
-      }
+            if (borderWidth > 0 && placement !== 'blended_bg') {
+                ctx.save();
+                ctx.strokeStyle = borderColor;
+                ctx.lineWidth = Math.max(2, (borderWidth / 1080) * baseDim);
+                ctx.beginPath();
+                if (placement === 'rounded_card') ctx.roundRect(left, rectTop, diameter, rectHeight, 36);
+                else ctx.arc(posX, posY, radius, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
 
-      function commitDirectTyping() {
-        if (!state.typingActive) return;
-        state.liveText = state.typeDraft;
-        state.typingActive = false;
-        state.textVisible = state.liveText.trim().length > 0;
-        state.scrollOffset = 0;
-        hiddenSink.value = "";
-        hiddenSink.blur();
-        updateUi();
-      }
+        function drawPannedCoverInRect(media, x, y, width, height) {
+            const mw = media.videoWidth || media.width || 1;
+            const mh = media.videoHeight || media.height || 1;
+            const mediaRatio = mw / mh, boxRatio = width / height;
+            const zoomFactor = (parseInt(document.getElementById('media-zoom').value, 10) || 100) / 100;
+            const panXNorm = (parseInt(document.getElementById('media-pan-x').value, 10) || 0) / 100;
+            const panYNorm = (parseInt(document.getElementById('media-pan-y').value, 10) || 0) / 100;
 
-      function cancelDirectTyping() {
-        if (!state.typingActive) return;
-        state.typingActive = false;
-        state.typeDraft = state.liveText;
-        hiddenSink.value = "";
-        hiddenSink.blur();
-        updateUi();
-      }
+            let baseW, baseH;
+            if (mediaRatio > boxRatio) { baseH = height; baseW = height * mediaRatio; }
+            else { baseW = width; baseH = width / mediaRatio; }
 
-      hiddenSink.addEventListener("input", () => {
-        if (state.typingActive) state.typeDraft = hiddenSink.value;
-      });
-      hiddenSink.addEventListener("keydown", e => {
-        if (!state.typingActive) return;
-        if (e.key === "Enter") { e.preventDefault(); state.typeDraft = hiddenSink.value || state.typeDraft; commitDirectTyping(); }
-        else if (e.key === "Escape") { e.preventDefault(); cancelDirectTyping(); }
-      });
+            const dw = baseW * zoomFactor, dh = baseH * zoomFactor;
+            const extraX = Math.max(width * 0.25, (dw - width) / 2);
+            const extraY = Math.max(height * 0.25, (dh - height) / 2);
+            const dx = x + (width - dw) / 2 + panXNorm * extraX;
+            const dy = y + (height - dh) / 2 + panYNorm * extraY;
 
-      document.getElementById("file-logo").addEventListener("change", e => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          const img = new Image();
-          img.onload = () => {
-            state.logoImg = img;
-            state.logoVisible = true;
-            updateUi();
-          };
-          img.src = reader.result;
-        };
-        reader.readAsDataURL(file);
-      });
+            ctx.drawImage(media, dx, dy, dw, dh);
+        }
 
-      const palListEl = document.getElementById("drawer-pal-list");
-      PALETTES.forEach((pl, idx) => {
-        const b = document.createElement("button");
-        b.textContent = pl.label;
-        b.dataset.pal = idx;
-        b.addEventListener("click", () => setPalette(idx));
-        palListEl.appendChild(b);
-      });
+        // --- Logot & Tekstit ---
+        function drawLogoLayer(img, idx, w, h, startTime, duration) {
+            if (currentTime < startTime) return;
+            const p = Math.min(1, (currentTime - startTime) / duration);
+            const anim = document.getElementById(`logo${idx}-anim`).value;
+            const sizeVal = parseInt(document.getElementById(`logo${idx}-size`).value, 10);
+            const baseX = w * (idx === 1 ? 0.18 : 0.82);
+            const baseY = h * 0.09;
 
-      const numFxListEl = document.getElementById("drawer-num-fx-list");
-      NUM_FX.forEach(nf => {
-        const b = document.createElement("button");
-        b.textContent = `${nf.key}:${nf.label}`;
-        b.dataset.num = nf.id;
-        b.addEventListener("click", () => setNumFx(nf.id));
-        numFxListEl.appendChild(b);
-      });
+            const tf = computeTransform(anim, p, baseX, baseY, w * 0.3, h * 0.15, currentTime);
+            const scaleFactor = Math.min(w, h) / 1080;
+            const lw = sizeVal * 1.5 * scaleFactor;
+            const lh = lw / ((img.naturalWidth || img.width || 1) / (img.naturalHeight || img.height || 1));
 
-      const mixFxListEl = document.getElementById("drawer-mix-fx-list");
-      MIX_MODES.forEach((mm, idx) => {
-        const b = document.createElement("button");
-        b.textContent = mm.label;
-        b.dataset.mix = idx;
-        b.addEventListener("click", () => {
-          state.mixIndex = idx;
-          state.effectsEnabled = true;
-          updateUi();
+            ctx.save();
+            ctx.translate(tf.x, tf.y); ctx.rotate(tf.rotation); ctx.scale(tf.scale, tf.scale);
+            ctx.globalAlpha = tf.alpha;
+            ctx.drawImage(img, -lw / 2, -lh / 2, lw, lh);
+            ctx.restore();
+        }
+
+        function drawShapeBadgeLayer(w, h, time) {
+            const shapeType = document.getElementById('shape-type').value;
+            const text = (document.getElementById('shape-text').value || '').trim();
+            if (shapeType === 'none' || !text || time < 0.25) return;
+
+            const p = Math.min(1, (time - 0.25) / 0.65);
+            const anim = document.getElementById('shape-anim').value;
+            const color = document.getElementById('shape-color').value;
+            const tf = computeTransform(anim, p, w * 0.5, h * (currentAspect === '16:9' ? 0.14 : 0.21), w * 0.35, h * 0.12, time);
+
+            const scale = Math.min(w, h) / 1080;
+            const fontSize = Math.round(30 * scale);
+            const fontSpec = `900 ${fontSize}px 'Montserrat', sans-serif`;
+            const lines = splitToLines(text, w * 0.65, fontSpec);
+
+            ctx.save();
+            ctx.translate(tf.x, tf.y); ctx.rotate(tf.rotation); ctx.scale(tf.scale, tf.scale);
+            ctx.globalAlpha = tf.alpha; ctx.font = fontSpec;
+
+            let maxW = 0;
+            lines.forEach(l => maxW = Math.max(maxW, ctx.measureText(l).width));
+            const boxH = Math.max(58 * scale, lines.length * fontSize * 1.25 + 24 * scale);
+            const boxW = maxW + 44 * scale * 1.6;
+
+            ctx.fillStyle = color; ctx.beginPath();
+            ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, shapeType === 'banner' ? 14 * scale : boxH / 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            lines.forEach((l, i) => ctx.fillText(l, 0, -((lines.length - 1) * fontSize * 1.25) / 2 + i * fontSize * 1.25));
+            ctx.restore();
+        }
+
+        function drawMultilineTextLayer(item, w, h) {
+            if (!item.text || currentTime < item.startTime) return;
+            const p = Math.min(1, (currentTime - item.startTime) / item.duration);
+            const scale = Math.min(w, h) / 1080;
+            const fontSize = Math.max(18, Math.round(item.size * scale));
+            const fontSpec = `900 ${fontSize}px '${item.font}', sans-serif`;
+            const lines = splitToLines(item.text, w * (item.maxWidthRatio || 0.84), fontSpec);
+            const lineHeight = fontSize * 1.22;
+
+            const tf = computeTransform(item.anim, p, w * item.xRatio, h * item.yRatio, w * 0.55, h * 0.14, currentTime);
+
+            ctx.save();
+            ctx.translate(tf.x, tf.y); ctx.rotate(tf.rotation); ctx.scale(tf.scale, tf.scale);
+            ctx.globalAlpha = tf.alpha; ctx.font = fontSpec;
+            ctx.textAlign = item.align || 'center'; ctx.textBaseline = 'middle';
+            ctx.fillStyle = item.color; ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 18;
+
+            const startY = -((lines.length - 1) * lineHeight) / 2;
+            lines.forEach((line, idx) => ctx.fillText(line, 0, startY + idx * lineHeight));
+            ctx.restore();
+        }
+
+        function drawCtaLayer(item, w, h) {
+            if (!item.text || currentTime < item.startTime) return;
+            const p = Math.min(1, (currentTime - item.startTime) / item.duration);
+            const scale = Math.min(w, h) / 1080;
+            const fontSize = Math.max(16, Math.round(item.size * scale));
+            const fontSpec = `800 ${fontSize}px 'Inter', sans-serif`;
+            const lines = splitToLines(item.text, w * (item.maxWidthRatio || 0.78), fontSpec);
+            const lineHeight = fontSize * 1.25;
+
+            const tf = computeTransform(item.anim, p, w * item.xRatio, h * item.yRatio, w * 0.5, h * 0.14, currentTime);
+
+            ctx.save();
+            ctx.translate(tf.x, tf.y); ctx.rotate(tf.rotation); ctx.scale(tf.scale, tf.scale);
+            ctx.globalAlpha = tf.alpha; ctx.font = fontSpec;
+
+            let maxLineW = 0;
+            lines.forEach(l => maxLineW = Math.max(maxLineW, ctx.measureText(l).width));
+            const btnW = Math.min(w * 0.88, maxLineW + 92 * scale);
+            const btnH = lines.length * lineHeight + 52 * scale;
+
+            ctx.fillStyle = item.btnColor; ctx.beginPath();
+            ctx.roundRect(-btnW / 2, -btnH / 2, btnW, btnH, 22 * scale); ctx.fill();
+
+            ctx.fillStyle = item.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            const startY = -((lines.length - 1) * lineHeight) / 2;
+            lines.forEach((line, idx) => ctx.fillText(line, 0, startY + idx * lineHeight));
+            ctx.restore();
+        }
+
+        // --- Videovienti ---
+        async function exportVideo() {
+            if (isExporting) return;
+            const exportBtn = document.getElementById('export-btn');
+            const originalHtml = exportBtn.innerHTML;
+
+            try {
+                if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+                    statusMsg.textContent = 'MediaRecorder ei ole tuettu selaimessasi.';
+                    return;
+                }
+                isExporting = true; pause();
+                exportBtn.disabled = true;
+                exportBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Tallennetaan...</span>';
+                statusMsg.textContent = `Nauhoitetaan ${videoDuration.toFixed(1)}s videota...`;
+
+                const fps = 30;
+                const stream = canvas.captureStream(fps);
+                const candidates = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+                let mimeType = candidates.find(c => MediaRecorder.isTypeSupported(c)) || '';
+
+                const recorder = mimeType ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6000000 }) : new MediaRecorder(stream, { videoBitsPerSecond: 6000000 });
+                const chunks = [];
+                recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+
+                const finished = new Promise((res) => recorder.onstop = res);
+                currentTime = 0; drawFrame(); recorder.start();
+
+                const totalSteps = Math.round(videoDuration * fps);
+                for (let step = 0; step <= totalSteps; step++) {
+                    currentTime = step / fps;
+                    timelineSlider.value = currentTime.toFixed(2);
+                    timeDisplay.textContent = `${currentTime.toFixed(1)}s`;
+                    drawFrame();
+                    statusMsg.textContent = `Edistyminen: ${Math.round((step / totalSteps) * 100)}%`;
+                    await new Promise(r => setTimeout(r, 1000 / fps));
+                }
+
+                recorder.stop(); await finished;
+                const finalType = recorder.mimeType || mimeType || 'video/webm';
+                const ext = finalType.includes('mp4') ? 'mp4' : 'webm';
+                const blob = new Blob(chunks, { type: finalType });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url; link.download = `instamotion-${currentAspect.replace(':', 'x')}-${Date.now()}.${ext}`;
+                document.body.appendChild(link); link.click();
+                setTimeout(() => { document.body.removeChild(link); URL.revokeObjectURL(url); }, 200);
+
+                statusMsg.textContent = `Valmis! Video ladattu (.${ext}).`;
+            } catch (err) {
+                console.error(err);
+                statusMsg.textContent = 'Vienti epäonnistui selaimessa.';
+            } finally {
+                isExporting = false; exportBtn.disabled = false; exportBtn.innerHTML = originalHtml;
+            }
+        }
+
+        // --- Init ---
+        window.addEventListener('DOMContentLoaded', () => {
+            setAspectRatio('9:16');
+            setDuration(5);
+            setupEventListeners();
+            initDefaults();
+            loadTemplate('political_campaign');
+            pause();
         });
-        mixFxListEl.appendChild(b);
-      });
-
-      const camFxListEl = document.getElementById("drawer-cam-fx-list");
-      CAM_FX.forEach((cf, idx) => {
-        const b = document.createElement("button");
-        b.textContent = cf.label;
-        b.dataset.cfx = idx;
-        b.addEventListener("click", () => {
-          state.cam.fxIndex = idx;
-          updateUi();
-        });
-        camFxListEl.appendChild(b);
-      });
-
-      const txtFxListEl = document.getElementById("drawer-txt-fx-list");
-      TXT_FX.forEach((tf, idx) => {
-        const b = document.createElement("button");
-        b.textContent = tf.label;
-        b.dataset.tfx = idx;
-        b.addEventListener("click", () => setTxtFx(idx));
-        txtFxListEl.appendChild(b);
-      });
-
-      function updateUi() {
-        const palLabel = currentPalette().label;
-        const numObj = NUM_FX.find(n => n.id === state.numFxId) || NUM_FX[0];
-        const mixLabel = MIX_MODES[state.mixIndex].label;
-        const camFxLabel = CAM_FX[state.cam.fxIndex].label;
-        const txtFxLabel = TXT_FX[state.txtFxIndex].label;
-        const sideLabel = state.cam.facingMode === "user" ? "ETU/PC" : "TAKA";
-        const zoomText = `${state.cam.zoom.toFixed(1)}x`;
-        const camStatus = state.cam.enabled
-          ? `ON (${sideLabel} ${zoomText})`
-          : (state.cam.lastError ? `OFF (${state.cam.lastError})` : `OFF (${zoomText})`);
-
-        document.getElementById("hud-pill").textContent =
-          `FX: ${state.effectsEnabled ? "ON" : "OFF"} · ${palLabel} · ${numObj.key}:${numObj.label} · ${mixLabel} · CAM: ${camStatus} · ${camFxLabel} · TXT: ${state.textVisible ? "ON" : "OFF"}`;
-
-        document.getElementById("drawer-pal").textContent = palLabel;
-        document.getElementById("drawer-num-fx").textContent = `${numObj.key}. ${numObj.label}`;
-        document.getElementById("drawer-mix-fx").textContent = mixLabel;
-        document.getElementById("drawer-cam-info").textContent =
-          `${state.cam.enabled ? sideLabel : "OFF"} · ${zoomText}`;
-        document.getElementById("drawer-txt-fx").textContent = txtFxLabel;
-        document.getElementById("bpm-val").textContent = state.bpm;
-        document.getElementById("font-val").textContent = FONTS[state.fontIndex].label;
-
-        document.getElementById("dock-fx").textContent = `FX: ${state.effectsEnabled ? "ON" : "OFF"}`;
-        document.getElementById("dock-fx").classList.toggle("active", state.effectsEnabled);
-        document.getElementById("dock-pal").textContent = `VÄRI: ${palLabel}`;
-        document.getElementById("dock-numfx").textContent = `NUM ${numObj.key}: ${numObj.label}`;
-        document.getElementById("dock-mix").textContent = `MIX: ${mixLabel}`;
-        document.getElementById("dock-cam").classList.toggle("active", state.cam.enabled);
-        document.getElementById("dock-front").classList.toggle("active", state.cam.facingMode === "user");
-        document.getElementById("dock-back").classList.toggle("active", state.cam.facingMode === "environment");
-        document.getElementById("dock-camfx").textContent = `CAM: ${camFxLabel}`;
-        document.getElementById("dock-zoom").textContent = `ZOOM: ${zoomText}`;
-        document.getElementById("dock-logo").classList.toggle("active", state.logoVisible);
-        document.getElementById("dock-txt").classList.toggle("active", state.textVisible);
-        document.getElementById("dock-txtfx").textContent = `TXT: ${txtFxLabel}`;
-        document.getElementById("dock-mic").classList.toggle("active", state.audioEnabled);
-
-        document.getElementById("btn-fx-toggle").classList.toggle("active", state.effectsEnabled);
-        document.getElementById("btn-mic").classList.toggle("active", state.audioEnabled);
-        document.getElementById("btn-cam-toggle").classList.toggle("active", state.cam.enabled);
-        document.getElementById("btn-cam-front").classList.toggle("active", state.cam.facingMode === "user");
-        document.getElementById("btn-cam-back").classList.toggle("active", state.cam.facingMode === "environment");
-        document.getElementById("btn-logo-toggle").classList.toggle("active", state.logoVisible);
-        document.getElementById("btn-txt-toggle").classList.toggle("active", state.textVisible);
-
-        palListEl.querySelectorAll("button").forEach(b =>
-          b.classList.toggle("active", Number(b.dataset.pal) === state.palIndex)
-        );
-        numFxListEl.querySelectorAll("button").forEach(b =>
-          b.classList.toggle("active", state.effectsEnabled && Number(b.dataset.num) === state.numFxId)
-        );
-        mixFxListEl.querySelectorAll("button").forEach(b =>
-          b.classList.toggle("active", Number(b.dataset.mix) === state.mixIndex)
-        );
-        camFxListEl.querySelectorAll("button").forEach(b =>
-          b.classList.toggle("active", Number(b.dataset.cfx) === state.cam.fxIndex)
-        );
-        txtFxListEl.querySelectorAll("button").forEach(b =>
-          b.classList.toggle("active", Number(b.dataset.tfx) === state.txtFxIndex)
-        );
-      }
-      updateUi();
-
-      const drawer = document.getElementById("control-drawer");
-      function toggleDrawer() {
-        const open = !drawer.classList.contains("open");
-        drawer.classList.toggle("open", open);
-        document.getElementById("dock-panel").classList.toggle("active", open);
-      }
-
-      document.getElementById("dock-fx").addEventListener("click", () => {
-        state.effectsEnabled = !state.effectsEnabled;
-        updateUi();
-      });
-      document.getElementById("dock-pal").addEventListener("click", cyclePalette);
-      document.getElementById("dock-numfx").addEventListener("click", cycleNumFx);
-      document.getElementById("dock-mix").addEventListener("click", cycleMixMode);
-      document.getElementById("dock-cam").addEventListener("click", toggleCamera);
-      document.getElementById("dock-front").addEventListener("click", switchFrontCamera);
-      document.getElementById("dock-back").addEventListener("click", switchBackCamera);
-      document.getElementById("dock-camfx").addEventListener("click", () => {
-        state.cam.fxIndex = (state.cam.fxIndex + 1) % CAM_FX.length;
-        updateUi();
-      });
-      document.getElementById("dock-zoom").addEventListener("click", () => {
-        setCamZoom(state.cam.zoom >= 3.0 ? 1.0 : state.cam.zoom + 0.5);
-      });
-      document.getElementById("dock-logo").addEventListener("click", () => {
-        state.logoVisible = !state.logoVisible;
-        updateUi();
-      });
-      document.getElementById("dock-load-logo").addEventListener("click", () => document.getElementById("file-logo").click());
-      document.getElementById("dock-txt").addEventListener("click", () => {
-        state.textVisible = !state.textVisible;
-        updateUi();
-      });
-      document.getElementById("dock-txtfx").addEventListener("click", cycleTxtFx);
-      document.getElementById("dock-write").addEventListener("click", startDirectTyping);
-      document.getElementById("dock-mic").addEventListener("click", toggleMicAudio);
-      document.getElementById("dock-panel").addEventListener("click", toggleDrawer);
-
-      document.getElementById("btn-fx-toggle").addEventListener("click", () => {
-        state.effectsEnabled = !state.effectsEnabled;
-        updateUi();
-      });
-      document.getElementById("btn-mic").addEventListener("click", toggleMicAudio);
-      document.getElementById("btn-tap").addEventListener("click", registerTap);
-      document.getElementById("bpm-slider").addEventListener("input", e => {
-        state.bpm = Number(e.target.value);
-        updateUi();
-      });
-      document.getElementById("btn-cam-toggle").addEventListener("click", toggleCamera);
-      document.getElementById("btn-cam-front").addEventListener("click", switchFrontCamera);
-      document.getElementById("btn-cam-back").addEventListener("click", switchBackCamera);
-      document.getElementById("btn-cam-cycle").addEventListener("click", flipCameraDevice);
-      document.getElementById("btn-zoom-dn").addEventListener("click", () => setCamZoom(state.cam.zoom - 0.25));
-      document.getElementById("btn-zoom-up").addEventListener("click", () => setCamZoom(state.cam.zoom + 0.25));
-      document.getElementById("btn-zoom-reset").addEventListener("click", () => setCamZoom(1.0));
-      document.getElementById("btn-logo-toggle").addEventListener("click", () => {
-        state.logoVisible = !state.logoVisible;
-        updateUi();
-      });
-      document.getElementById("btn-logo-dn").addEventListener("click", () => {
-        state.logoScale = Math.max(0.25, +(state.logoScale - 0.15).toFixed(2));
-      });
-      document.getElementById("btn-logo-up").addEventListener("click", () => {
-        state.logoScale = Math.min(3.2, +(state.logoScale + 0.15).toFixed(2));
-      });
-      document.getElementById("btn-txt-toggle").addEventListener("click", () => {
-        state.textVisible = !state.textVisible;
-        updateUi();
-      });
-      document.getElementById("btn-txt-write").addEventListener("click", startDirectTyping);
-      document.getElementById("btn-font-cycle").addEventListener("click", () => {
-        state.fontIndex = (state.fontIndex + 1) % FONTS.length;
-        updateUi();
-      });
-
-      window.addEventListener("keydown", e => {
-        if (state.typingActive && document.activeElement !== hiddenSink) {
-          if (e.key === "Enter") { e.preventDefault(); commitDirectTyping(); return; }
-          if (e.key === "Escape") { e.preventDefault(); cancelDirectTyping(); return; }
-          if (e.key === "Backspace") { e.preventDefault(); state.typeDraft = state.typeDraft.slice(0, -1); return; }
-          if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); state.typeDraft += e.key; return; }
-          return;
-        }
-        if (document.activeElement === hiddenSink) return;
-
-        const k = e.key.toLowerCase();
-        if (["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"].includes(k)) {
-          e.preventDefault();
-          setNumFx(Number(k));
-        } else if (k === "p") {
-          e.preventDefault();
-          cyclePalette();
-        } else if (k === "e") {
-          e.preventDefault();
-          state.effectsEnabled = !state.effectsEnabled;
-          updateUi();
-        } else if (k === "m") {
-          e.preventDefault();
-          cycleMixMode();
-        } else if (k === "v") {
-          e.preventDefault();
-          toggleCamera();
-        } else if (k === "f") {
-          e.preventDefault();
-          switchFrontCamera();
-        } else if (k === "b") {
-          e.preventDefault();
-          switchBackCamera();
-        } else if (k === "g") {
-          e.preventDefault();
-          state.cam.fxIndex = (state.cam.fxIndex + 1) % CAM_FX.length;
-          updateUi();
-        } else if (k === "z") {
-          e.preventDefault();
-          setCamZoom(state.cam.zoom + 0.25);
-        } else if (k === "t") {
-          e.preventDefault();
-          state.textVisible = !state.textVisible;
-          updateUi();
-        } else if (k === "x") {
-          e.preventDefault();
-          cycleTxtFx();
-        } else if (k === "c") {
-          e.preventDefault();
-          startDirectTyping();
-        } else if (k === "l") {
-          e.preventDefault();
-          state.logoVisible = !state.logoVisible;
-          updateUi();
-        } else if (e.code === "Space") {
-          e.preventDefault();
-          registerTap();
-        } else if (k === "h") {
-          e.preventDefault();
-          state.hudHidden = !state.hudHidden;
-          document.body.classList.toggle("hud-hidden", state.hudHidden);
-        }
-      });
-
-      function frame(now) {
-        const dt = Math.min(0.05, (now - state.lastFrame) / 1000);
-        state.lastFrame = now;
-        state.time += dt;
-
-        state.beatPhase += dt * (state.bpm / 60);
-        if (state.beatPhase >= 1) {
-          state.beatPhase -= 1;
-          state.bassPulse = 1.0;
-        }
-        state.bassPulse = Math.max(0, state.bassPulse - dt * 3.5);
-        sampleMusicEnergy(dt);
-
-        ctx.fillStyle = currentPalette().bg;
-        ctx.fillRect(0, 0, state.width, state.height);
-
-        renderCameraLayer(state.time, now);
-        if (state.effectsEnabled) {
-          drawNumberEffect(state.time, state.numFxId);
-        }
-        renderLogo();
-        renderText(dt);
-        applyMusicMorphLiquidWave();
-
-        requestAnimationFrame(frame);
-      }
-
-      requestAnimationFrame(frame);
-    })();
-  </script>
+    </script>
 </body>
 </html>
